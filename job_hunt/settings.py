@@ -56,6 +56,9 @@ GLASSNET_RPC_URL = os.getenv("GLASSNET_RPC_URL", "").strip()     # empty: the ad
 
 CHAIN_JSON = ROOT / "chain.json"                 # where the two contracts live, and the pinned profile commitment
 CHAIN_CACHE = ROOT / "chain_cache" / "glassnet.json"             # the recorded answers that cached mode replays
-EMPLOYERS_JSON = ROOT / "employers.json"         # company -> the chain addresses it registers postings from
+EMPLOYERS_JSON = ROOT / "employers.json"         # company -> its chain addresses; and the community curator's
 PROOFS_DIR = ROOT / "proofs"                     # one proof file per proven job: proofs/<job id>.json
 SAMPLE_WANTS_JSON = ME_DIR / "sample" / "wants.json"             # the profile the sample proofs were made for
+
+# Host only: python hunt.py --curate writes the last hunt's real jobs here, for prover/curate.py.
+CURATED_JSON = Path(os.getenv("HUNT_CURATED_JSON", ROOT / "prover" / "curated_postings.json"))

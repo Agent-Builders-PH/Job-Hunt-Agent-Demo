@@ -34,6 +34,8 @@
   --paper-shadow: 0 1px 0 var(--edge), 0 18px 30px -22px rgb(20 31 56 / .55);
   --flag-blue: #0038a8;
   --flag-red: #ce1126;
+  --stamp: #3d2f8f;       /* rubber-stamp ink: the curator's seal is stamped, never foil */
+  --stamp-soft: #ece8fb;
   --sans: "Archivo", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --narrow: "Archivo", "Arial Narrow", "Roboto Condensed", "Segoe UI", system-ui, Arial, sans-serif;
   --typed: "Courier Prime", "Courier New", Courier, monospace;
@@ -45,6 +47,7 @@
     --bond: #1a2130; --slip: #141a26; --edge: #2a3346; --ink: #e9edf5; --soft: #a0abc0; --rule: #3a455b;
     --blue: #9bb8ff; --ok: #6ad6a0; --ok-soft: #16301f; --warn: #f1ba5b; --warn-soft: #382b12;
     --bad: #ff8a80; --bad-soft: #3a1c1a; --mark: #6a5800; --tarnish: #5d5a52;
+    --stamp: #b3a6ff; --stamp-soft: #262040;
     --paper-shadow: 0 1px 0 var(--edge), 0 18px 30px -20px rgb(0 0 0 / .8); color-scheme: dark;
   }
 }
@@ -53,6 +56,7 @@
   --bond: #1a2130; --slip: #141a26; --edge: #2a3346; --ink: #e9edf5; --soft: #a0abc0; --rule: #3a455b;
   --blue: #9bb8ff; --ok: #6ad6a0; --ok-soft: #16301f; --warn: #f1ba5b; --warn-soft: #382b12;
   --bad: #ff8a80; --bad-soft: #3a1c1a; --mark: #6a5800; --tarnish: #5d5a52;
+  --stamp: #b3a6ff; --stamp-soft: #262040;
   --paper-shadow: 0 1px 0 var(--edge), 0 18px 30px -20px rgb(0 0 0 / .8); color-scheme: dark;
 }
 
@@ -203,6 +207,11 @@ h1, h2, h3, p { margin: 0; }
 .proof.unchecked .badge, .proof.unknown .badge { color: var(--soft); }
 .proof.noproof, .proof.unchecked, .proof.unknown { border-block-style: dashed; }
 .proof.rejected { border-block-color: var(--bad); }
+/* the curator's seal is ink stamped on the page: no foil, no shadow, and a double rule instead of a single one */
+.proof.curated { border-block: 4px double var(--stamp); }
+.proof.curated .badge { color: var(--stamp); }
+.proof.curated .seal { rotate: 5deg; filter: none; }
+.registered .by { font-weight: 600; color: var(--stamp); }
 
 /* the seals */
 .seal-svg .foil { fill: url(#foil); stroke: #4a3600; stroke-width: 1.6; }
@@ -228,7 +237,16 @@ h1, h2, h3, p { margin: 0; }
 .seal-svg .hand { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
 .seal-svg .tail-a { fill: var(--flag-blue); stroke: rgb(0 0 0 / .35); stroke-width: 1; }
 .seal-svg .tail-b { fill: var(--flag-red); stroke: rgb(0 0 0 / .35); stroke-width: 1; }
+.seal-svg .wash { fill: var(--stamp-soft); }
+.seal-svg .ink { fill: none; stroke: var(--stamp); stroke-width: 3.2; }
+.seal-svg .ink.thin { stroke-width: 1.3; }
+.seal-svg .banner { fill: var(--bond); stroke: var(--stamp); stroke-width: 2.6; }
+.seal-svg .inked { fill: var(--stamp); }
+.seal-svg .stamptext { font: 800 8.4px var(--narrow); font-stretch: 75%; fill: var(--stamp); letter-spacing: .1em; }
+.seal-svg .stampword { font: 800 17px var(--narrow); font-stretch: 70%; fill: var(--stamp); letter-spacing: .14em; text-anchor: middle; }
+.seal-svg .worn { fill: url(#worn); }
 #hatch line { stroke: var(--soft); stroke-width: 1.4; }
+#worn circle { fill: var(--bond); }
 
 /* the facts as the Hunter saved them, the reasons, the warnings */
 .facts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 16px; margin: 0; }
@@ -386,7 +404,7 @@ details.raw pre { margin: 6px 0 0; font: 400 13px/1.45 var(--typed); white-space
 </style>
 </head>
 <body>
-<!-- Paint the seals share: the gold foil, the hatch, and the ring the lettering runs around. -->
+<!-- Paint the seals share: the gold foil, the hatch, the worn ink of a rubber stamp, and the rings the lettering runs around. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
@@ -395,6 +413,11 @@ details.raw pre { margin: 6px 0 0; font: 400 13px/1.45 var(--typed); white-space
     </linearGradient>
     <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7"/></pattern>
     <path id="seal-ring" d="M27.5 58a32.5 32.5 0 1 1 65 0a32.5 32.5 0 1 1 -65 0"/>
+    <path id="stamp-top" d="M24.5 58a35.5 35.5 0 1 1 71 0"/>
+    <path id="stamp-bottom" d="M21.5 58a38.5 38.5 0 0 0 77 0"/>
+    <pattern id="worn" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(17)">
+      <circle cx="2" cy="3" r=".9"/><circle cx="7.5" cy="8" r=".6"/><circle cx="8.5" cy="1.5" r=".45"/><circle cx="4" cy="9.5" r=".35"/>
+    </pattern>
     <clipPath id="half-left"><rect x="0" y="0" width="60" height="120"/></clipPath>
     <clipPath id="tear-left"><polygon points="0,0 66,0 56,26 68,48 54,70 66,92 56,120 0,120"/></clipPath>
     <clipPath id="tear-right"><polygon points="120,0 66,0 56,26 68,48 54,70 66,92 56,120 120,120"/></clipPath>
@@ -487,10 +510,11 @@ function problem(e) {
   return `<div class="callout ${todo ? "hint" : "err"}"><b>${todo ? "Template tip:" : "That didn't work."}</b> ${esc(e.message)}</div>`;
 }
 
-/* ---------------- the seven proof badges ---------------- */
+/* ---------------- the eight proof badges ---------------- */
 const BADGES = {
   "PROVEN": ["proven", "The chain accepted this proof, one of the employer's own addresses registered these facts, and the record is fresh."],
   "PARTLY PROVEN": ["partly", "The proof checks out, but it does not back up every field the Hunter saved. Those fields became Unclear and the job was scored again."],
+  "CURATED PROOF": ["curated", "A real job with no employer on chain. The chain accepted this proof, and the Agent Builders PH curator registered these facts for this link in the last 72 hours: the curator read the posting, and its facts pass the hidden deal-breakers. It does not say the employer published it. Fields the proof does not back up are listed and became Unclear."],
   "UNVERIFIED ORIGIN": ["origin", "The proof is valid, but these facts were not registered by one of the company's own addresses."],
   "STALE": ["stale", "The record behind this proof was confirmed more than 72 hours ago. Prove it again before you trust it."],
   "REJECTED": ["rejected", "The verifier refused this proof: it was edited or forged. The job leaves the shortlist."],
@@ -515,6 +539,20 @@ function seal(kind) {
         <path class="foil" d="${SCALLOP}"/><circle class="ring" cx="60" cy="58" r="42.5"/><circle class="ring dots" cx="60" cy="58" r="23"/>
         ${lettering("PROOF OF FIT • CHECKED ON CHAIN •")}
         <path class="shine" d="M47.5 59.5l9 9 17-19" transform="translate(1 1.4)"/><path class="glyph" d="M47.5 59.5l9 9 17-19"/>`);
+    case "curated": { // a community rubber stamp in ink, not foil: three stars, a banner, and who stamped it
+      const star = (cx, cy, r) => `<polygon class="inked" points="${Array.from({ length: 10 }, (_, i) => {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? r * .42 : r;
+        return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`;
+      }).join(" ")}"/>`;
+      const arc = (id, text, length) => `<text class="stamptext"><textPath href="#${id}" startOffset="50%" text-anchor="middle" textLength="${length}" lengthAdjust="spacingAndGlyphs">${text}</textPath></text>`;
+      return svg(118, `<circle class="wash" cx="60" cy="58" r="51"/><circle class="ink" cx="60" cy="58" r="51"/>
+        <circle class="ink thin" cx="60" cy="58" r="46"/><circle class="ink thin" cx="60" cy="58" r="30"/>
+        ${arc("stamp-top", "COMMUNITY CURATOR", 84)}${arc("stamp-bottom", "NOT THE EMPLOYER", 82)}
+        ${star(49, 40, 4.4)}${star(60, 36, 4.4)}${star(71, 40, 4.4)}
+        <rect class="banner" x="5" y="47" width="110" height="22" rx="1.5"/><text class="stampword" x="60" y="64.5">CURATED</text>
+        <text class="stamptext" x="60" y="82" text-anchor="middle">AB PH</text>
+        <circle class="worn" cx="60" cy="58" r="56"/>`);
+    }
     case "partly": // half the foil is missing, and so is one ribbon
       return svg(150, `<polygon class="tail-a" points="38,84 62,94 52,148 42,136 28,143"/>
         <path class="bare" d="${SCALLOP}"/><path class="foil" d="${SCALLOP}" clip-path="url(#half-left)"/>
@@ -553,7 +591,8 @@ function proofBlock(m) {
   const flat = ["noproof", "unchecked", "unknown"].includes(kind);
   let html = `<div class="proof ${kind}"><div class="seal ${flat ? "flat" : ""}">${seal(kind)}</div>
     <strong class="badge">${esc(m.badge)}</strong><p class="why">${esc(m.reason || meaning)}</p>`;
-  if (m.registrant) html += `<p class="registered">Registered by <b>${esc(m.registrant)}</b>${m.confirmed ? `, confirmed ${esc(m.confirmed)} Manila time` : ""}.</p>`;
+  if (m.registrant) html += `<p class="registered">Registered by <b>${esc(m.registrant)}</b>${m.curated
+    ? `, <span class="by">a community curator, not ${esc(m.company)}</span>` : ""}${m.confirmed ? `, confirmed ${esc(m.confirmed)} Manila time` : ""}.</p>`;
   if (proven.length) html += `<ul class="fields"><li class="lead">The proof backs up</li>${proven.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`;
   if (unproven.length) html += `<ul class="fields not"><li class="lead">The proof says otherwise, so now Unclear</li>${unproven.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`;
   if (!proven.length && !unproven.length && m.quoted && m.quoted.length) html += `<p class="quoted">Code found the Hunter's quote on the page for <b>${esc(m.quoted.join(", "))}</b>. That is a check, not a proof.</p>`;
@@ -608,7 +647,7 @@ function sheet(m, enter) {
 }
 
 function guide() {
-  return `<details class="guide"><summary>What the seven seals mean</summary><ul>${Object.entries(BADGES).map(([name, [kind, meaning]]) =>
+  return `<details class="guide"><summary>What the eight seals mean</summary><ul>${Object.entries(BADGES).map(([name, [kind, meaning]]) =>
     `<li><span>${seal(kind)}</span><span><b>${esc(name)}</b>${esc(meaning)}</span></li>`).join("")}</ul></details>`;
 }
 

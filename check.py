@@ -91,7 +91,7 @@ def scratch(mode: str = "cached"):
     from job_hunt import settings
     names = ("DATA_DIR", "JOBS_JSON", "PAGES_DIR", "SHORTLIST_JSON", "OUT_DIR", "RESUME_MD", "WANTS_JSON",
              "USD_TO_PHP", "HOURS_PER_MONTH", "SEARCH_MODE", "CHAIN_MODE", "GLASSNET_RPC_URL", "CHAIN_JSON",
-             "CHAIN_CACHE", "EMPLOYERS_JSON", "PROOFS_DIR", "SAMPLE_WANTS_JSON")
+             "CHAIN_CACHE", "EMPLOYERS_JSON", "PROOFS_DIR", "SAMPLE_WANTS_JSON", "CURATED_JSON")
     saved = {name: getattr(settings, name) for name in names}
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -106,6 +106,7 @@ def scratch(mode: str = "cached"):
         settings.CHAIN_JSON, settings.CHAIN_CACHE = ROOT / "chain.json", ROOT / "chain_cache" / "glassnet.json"
         settings.EMPLOYERS_JSON, settings.PROOFS_DIR = ROOT / "employers.json", ROOT / "proofs"
         settings.SAMPLE_WANTS_JSON = SAMPLE_ME / "wants.json"
+        settings.CURATED_JSON = tmp / "prover" / "curated_postings.json"     # never the host's own file
         try:
             yield tmp
         finally:
@@ -242,6 +243,8 @@ class FakeGlassnet:
 
     verifier= or registry= replaces every answer of that contract with one thing: a reply (a dict),
     a body that is not JSON (a str), or a failure to raise (an httpx exception).
+    records= adds registry records of its own, registered two hours and confirmed one hour before
+    now (days_old days earlier still).
     """
 
     def __init__(self, verifier=None, registry=None, days_old: int = 0, chain_id: int = 101001000, records=None):
@@ -264,12 +267,13 @@ class FakeGlassnet:
         words = [0] * 10
         if (address, posting) in self.records:
             facts, title_hash = self.records[(address, posting)]
-            words = [int(address, 16), int(time.time()) - 7200, int(time.time()) - 3600, int(title_hash, 16), *facts]
+            ago = 3600 + self.days_old * 86400
+            words = [int(address, 16), int(time.time()) - ago - 3600, int(time.time()) - ago, int(title_hash, 16), *facts]
         elif known:
             text = known["response"]["result"][2:]
             words = [int(text[i: i + 64], 16) for i in range(0, 640, 64)]
-        if words[0]:
-            words[1], words[2] = words[1] + move, words[2] + move
+            if words[0]:
+                words[1], words[2] = words[1] + move, words[2] + move
         return {"result": "0x" + "".join(f"{w:064x}" for w in words)}
 
     def handle(self, request):
@@ -376,6 +380,40 @@ def sample_proof(case_id: int = 1, **changes):
     from job_hunt import proof
     job = job_of(case_id)
     return proof.read({**proof_data(job.id), **changes}, job.url, job.id)
+
+
+CURATOR = "0x" + "c0" * 20       # a made-up curator address: the curator checks never use the host's real one
+CURATOR_NAME = "Agent Builders PH curator"
+
+
+def real_job(**changes):
+    """A job as a live hunt saves it (made up here, on an .example link): the Bituin Labs sample's six
+    facts on another company's posting, so the sample proof's recorded verifier answer still applies."""
+    from job_hunt.jobs import Job
+    saved = {"url": "https://careers.kalye-analytics.example/jobs/ai-automation-engineer",
+             "title": "AI Automation Engineer", "company": "Kalye Analytics", "setup": "Remote", "open_to_ph": "Yes",
+             "shift": "Day", "pay_listed": True, "pay_min": 70000, "pay_max": 100000, "pay_currency": "PHP",
+             "pay_period": "month", "skills": ["Python", "LLM apps", "SQL"], "years_required": 1, "still_open": True,
+             "red_flags": [], "evidence": {"title": "AI Automation Engineer", "setup": "Fully remote",
+                                           "open_to_ph": "Open to applicants in the Philippines",
+                                           "shift": "Day shift, Manila hours", "pay": "PHP 70,000 - 100,000 a month"}}
+    saved.update(changes)
+    return Job.from_dict(saved)
+
+
+def with_curator(tmp: Path, job, employers: dict | None = None) -> None:
+    """A scratch employers.json that lists the made-up curator (and any `employers`: name -> addresses),
+    and a scratch proofs/ that holds a proof for `job` labelled with the curator's address."""
+    from job_hunt import settings
+    book = json.loads((ROOT / "employers.json").read_text(encoding="utf-8"))
+    book["curators"] = {CURATOR_NAME: {"addresses": [CURATOR], "checked": "made up for this check"}}
+    for name, addresses in (employers or {}).items():
+        book["employers"][name] = {"addresses": addresses, "checked": "made up for this check"}
+    settings.EMPLOYERS_JSON = tmp / "employers.json"
+    settings.EMPLOYERS_JSON.write_text(json.dumps(book), encoding="utf-8")
+    labelled = {**proof_data(job_of(1).id), "job_id": job.id, "company": job.company, "employer": CURATOR,
+                "posting_id": job.posting_id}
+    settings.PROOFS_DIR = planted(tmp, **{job.id: json.dumps(labelled, indent=2)})
 
 
 def need_proof_checks():
@@ -1749,6 +1787,195 @@ def share_and_verify_run_every_check_again():
         code, text = verify(ROOT / "proofs" / "planted" / "keep-0-night-shift.json")
         assert code == 1 and "REJECTED" in text and "does NOT pass" in text, f"a keep = 0 proof is no proof of fit:\n{text}"
         assert verify(tmp / "nothing-here.json")[0] == 1
+
+
+# ---------------------------------------------------------------- Phase 3: real jobs, vouched for by the curator
+
+@offline(3)
+def a_real_job_the_curator_registered_is_curated_proof():
+    """No employer registers a real job for us. The curator read it and registered its facts: CURATED PROOF, never PROVEN."""
+    import hunt
+    from job_hunt import chain, jobs, proof, settings
+    need_scoring(), need_proof_checks()
+    resume, wants = sample()
+    job = real_job()
+    facts = jobs.facts(job)
+    records = {(CURATOR, job.posting_id): (facts, job.title_hash)}
+    with scratch() as tmp:
+        with_curator(tmp, job)
+        assert proof.load(job).facts == facts
+        with fake_glassnet(records=records):
+            said = []
+            m = hunt.prove([hunt.Match(job, 70)], resume, wants, say=said.append)[0]
+            misread = hunt.Match(real_job(pay_min=150000, pay_max=165000), 70)
+            hunt.check_match(misread, proof.load(misread.job), chain.now())
+        line = hunt.badge_line(m)
+        # Cached mode: the same badge, from a recording that holds the curator's answer.
+        cache = recorded_answers()
+        at = int(datetime.fromisoformat(cache["recorded_at"].replace("Z", "+00:00")).timestamp())
+        words = [int(CURATOR, 16), at - 7200, at - 3600, int(job.title_hash, 16), *facts]
+        cache["registry_answers"][f"{CURATOR}/{job.posting_id}"] = {
+            "what": "the curator: registered", "response": {"jsonrpc": "2.0", "result": "0x" + "".join(f"{w:064x}" for w in words)}}
+        settings.CHAIN_CACHE = tmp / "glassnet.json"
+        settings.CHAIN_CACHE.write_text(json.dumps(cache), encoding="utf-8")
+        cached = hunt.Match(real_job(), 70)
+        hunt.check_match(cached, proof.load(cached.job), chain.now())
+    assert m.badge == "CURATED PROOF" and m.curated, f"a real job the curator registered is CURATED PROOF; got {m.badge}: {m.reason}"
+    assert m.registrant.startswith(f"{CURATOR_NAME} (0x") and "not by Kalye Analytics" in m.reason, \
+        f"the badge names the curator, and says the employer did not register it: {m.registrant}; {m.reason}"
+    assert m.proven == ["title", "setup", "open_to_ph", "shift", "pay"], "grounding runs for a curated job as for a proven one"
+    assert f"CURATED PROOF  registered by {CURATOR_NAME} (0x" in line and ": title, pay, setup, shift, PH OK" in line, line
+    assert "CURATED PROOF, registered by the curator, not by the employer" in "\n".join(said)
+    assert misread.badge == "CURATED PROOF" and misread.unproven == ["pay"] and "(not proven: pay)" in hunt.badge_line(misread), \
+        "a field the curator's facts do not back is downgraded, and the badge stays CURATED PROOF"
+    assert (cached.badge, cached.proven, cached.registrant) == (m.badge, m.proven, m.registrant), \
+        f"cached mode should give the same badge as live: {cached.badge}, {cached.reason}"
+    print(f"      {line}")
+
+
+@offline(3)
+def the_employers_own_record_wins_over_the_curator():
+    from job_hunt import chain, jobs, proof
+    need_proof_checks()
+    job = real_job()
+    facts, own = jobs.facts(job), "0x" + "e1" * 20
+    with scratch() as tmp:
+        with_curator(tmp, job, {job.company: [own]})
+        both = {(CURATOR, job.posting_id): (facts, job.title_hash), (own, job.posting_id): (facts, job.title_hash)}
+        with fake_glassnet(records=both):
+            same = proof.check(proof.load(job), job.company, chain.now())
+            record = chain.registered(own, job.posting_id).record
+        other = {(CURATOR, job.posting_id): (facts, job.title_hash), (own, job.posting_id): (facts[:5] + [90000], job.title_hash)}
+        with fake_glassnet(records=other):
+            found = proof.load(job)
+            differs = proof.check(found, job.company, chain.now())
+    assert proof.badge(same) == "PROVEN" and not same.curated and record is not None, \
+        f"when the employer registered the same facts too, its own record wins: PROVEN, not {proof.badge(same)}"
+    assert proof.badge(differs) == "UNVERIFIED ORIGIN" and not differs.curated and found.record is None, \
+        f"an employer who registered other facts is never overruled by the curator; got {proof.badge(differs)}"
+    assert "wins" in differs.reason, f"say why: {differs.reason}"
+
+
+@offline(3)
+def a_stale_or_different_curator_record_does_not_count():
+    import hunt
+    from job_hunt import chain, jobs, proof
+    need_proof_checks()
+    job = real_job()
+    facts = jobs.facts(job)
+    with scratch() as tmp:
+        with_curator(tmp, job)
+        with fake_glassnet(records={(CURATOR, job.posting_id): (facts, job.title_hash)}):
+            confirmed = chain.registered(CURATOR, job.posting_id).record.confirmed_at
+            old = hunt.Match(job, 0)
+            hunt.check_match(old, proof.load(job), confirmed + timedelta(days=9))
+            limit = proof.check(proof.load(job), job.company, confirmed + timedelta(hours=70))
+        with fake_glassnet(records={(CURATOR, job.posting_id): (facts, job.title_hash)}, days_old=9):
+            aged = proof.check(proof.load(job), job.company, chain.now())
+        with fake_glassnet(records={(CURATOR, job.posting_id): (facts[:5] + [120000], job.title_hash)}):
+            other = proof.check(proof.load(job), job.company, chain.now())
+    assert old.badge == "STALE" and old.curated and "9 days" in old.reason and "curator" in old.reason, \
+        f"a curator record last confirmed 9 days ago is STALE, the same 72-hour rule; got {old.badge}: {old.reason}"
+    assert hunt.badge_line(old).startswith(f"STALE  registered by {CURATOR_NAME} (0x"), hunt.badge_line(old)
+    assert proof.badge(limit) == "CURATED PROOF" and proof.badge(aged) == "STALE", "72 hours is the limit, live mode by the clock"
+    assert proof.badge(other) == "UNVERIFIED ORIGIN" and not other.curated, \
+        f"a curator record that holds other facts than the proof does not count; got {proof.badge(other)}"
+
+
+@offline(3)
+def a_curator_is_never_an_employer():
+    from job_hunt import chain, jobs, proof, settings
+    need_proof_checks()
+    job = real_job()
+    with scratch() as tmp:
+        listed = proof.employers()
+        mixed = {a.lower() for addresses in listed.values() for a in addresses} & \
+            {a.lower() for a in proof.curator_addresses()}
+        assert "curators" in json.loads(settings.EMPLOYERS_JSON.read_text(encoding="utf-8")) and not mixed, \
+            "employers.json keeps its curators in their own part, apart from every company"
+        # Somebody listed the curator's address under the company as well.
+        with_curator(tmp, job, {job.company: ["0x" + CURATOR[2:].upper()]})
+        with fake_glassnet(records={(CURATOR, job.posting_id): (jobs.facts(job), job.title_hash)}):
+            now = chain.now()
+            as_company = proof.verify(proof.load(job), job.company, now)
+            as_itself = proof.verify(proof.load(job), CURATOR_NAME, now)
+            found = proof.load(job)
+            result = proof.check(found, job.company, now)
+        assert proof.addresses_for(job.company) == [] and proof.addresses_for(CURATOR_NAME) == [], \
+            "addresses_for never hands a curator's address to check 2"
+        named = proof.registrant(found.record) if found.record else ""
+    assert as_company.check == 2 and as_itself.check == 2, "a curator's record never passes check 2 as an employer's"
+    assert proof.badge(result) == "CURATED PROOF" and named.startswith(CURATOR_NAME), \
+        f"it stays the curator's word, named as the curator: {proof.badge(result)}, {named}"
+
+
+@offline(3)
+def curate_writes_the_manifest_for_the_prover():
+    """python hunt.py --curate (host only): the last hunt's real jobs, as numbers, for prover/curate.py."""
+    import hunt
+    from job_hunt import jobs, score, settings
+    need_scoring()
+    job = real_job()
+    onsite = real_job(url="https://careers.kalye-analytics.example/jobs/data-analyst-makati", title="Data Analyst",
+                      setup="Onsite", evidence={"title": "Data Analyst", "setup": "Onsite in Makati"})
+    bituin = job_of(1)                  # a sample job: its employer's proof is in proofs/ already
+    with scratch() as tmp:
+        jobs.save([job, onsite, bituin])
+        hunt.save_shortlist([hunt.Match(job, 80), hunt.Match(onsite, 60), hunt.Match(bituin, 86)])
+        nowhere = []
+        refused_here = hunt.curate(say=nowhere.append)
+        settings.CURATED_JSON.parent.mkdir(parents=True)
+        said = []
+        code = hunt.curate(say=said.append)
+        written = json.loads(settings.CURATED_JSON.read_text(encoding="utf-8"))
+        # Other wants than the sample profile's: refused, and nothing is written.
+        settings.CURATED_JSON.unlink()
+        mine = json.loads((SAMPLE_ME / "wants.json").read_text(encoding="utf-8"))
+        mine["pay_floor_php_month"] = 50000
+        settings.WANTS_JSON = tmp / "wants.json"
+        settings.WANTS_JSON.write_text(json.dumps(mine), encoding="utf-8")
+        changed = []
+        refused = hunt.curate(say=changed.append)
+        kept_out = settings.CURATED_JSON.exists()
+    text = "\n".join(said)
+    assert refused_here == 1 and "host" in nowhere[-1], "with no prover/ folder (the starter), --curate says it is for the host"
+    assert code == 0, f"--curate should write the manifest:\n{text}"
+    rows = written["postings"]
+    assert [r["job_id"] for r in rows] == [job.id], f"only the job that can get a Proof of Fit is written; got {rows}"
+    row = rows[0]
+    assert (row["company"], row["title"], row["url"], row["posting_id"], row["title_hash"]) == \
+        (job.company, job.title, job.url, job.posting_id, job.title_hash), "each job: company, title, link, posting id, title hash"
+    assert list(row["facts"]) == list(jobs.FACT_FIELDS) and list(row["facts"].values()) == jobs.facts(job) and row["keep"] == 1
+    assert written["usd_to_php"] == CHECK_RATE and written["profile"] == \
+        dict(zip(score.PROFILE_FIELDS, score.profile_vector(sample()[1]))), "the rate used, and the pinned profile as numbers"
+    why = {r["job_id"]: r["why"] for r in written["left_out"]}
+    assert "keep = 0" in why.get(onsite.id, "") and "onsite" in why[onsite.id], f"say why a job is left out: {why}"
+    assert "proof file" in why.get(bituin.id, ""), "a job with its employer's proof is never handed to the curator"
+    assert "left out: Data Analyst, Kalye Analytics" in text
+    assert refused == 1 and not kept_out and "pinned" in changed[-1], \
+        f"--curate refuses wants that are not the sample profile, and says why:\n{changed}"
+
+
+@offline(3)
+def recorded_answers_cover_every_proof_file():
+    """Coverage, not counts: whatever the host proved (the samples, and any curated real job), cached mode can check it."""
+    import hunt
+    from job_hunt import chain, proof
+    with scratch():
+        vouching = {a.lower() for a in proof.curator_addresses()}
+        files = sorted((ROOT / "proofs").glob("*.json"))
+        for path in files:
+            calldata = json.loads(path.read_text(encoding="utf-8")).get("calldata", "")
+            assert chain.accepts(calldata).accepted, f"no recorded 'accepted' for proofs/{path.name}. {HOST_FIX}"
+        curated = [p for p in files if str(json.loads(p.read_text(encoding="utf-8")).get("employer", "")).lower() in vouching]
+        if curated:
+            need_proof_checks()
+        for path in curated:
+            said = []
+            hunt.verify_file(str(path), say=said.append)
+            assert any(line.startswith("CURATED PROOF") for line in said), \
+                f"proofs/{path.name} is the curator's, and cached mode does not say CURATED PROOF:\n" + "\n".join(said) + f"\n{HOST_FIX}"
+    print(f"      {len(files)} proof files, {len(curated)} of them curated")
 
 
 @live(3)

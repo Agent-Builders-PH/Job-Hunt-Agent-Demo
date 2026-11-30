@@ -237,6 +237,7 @@ def match_json(hunt, number: int, m) -> dict:
         "badge": str(m.badge),
         "reason": str(getattr(m, "reason", "")),                     # the proof check's own sentence
         "registrant": str(getattr(m, "registrant", "")),             # who registered the posting
+        "curated": bool(getattr(m, "curated", False)),               # the registrant is the community curator, not the employer
         "confirmed": confirmed_text(hunt, m),                        # and when the employer last confirmed it
         "proven": in_order(m.proven),                                # the fields a proof backs up, as the command line lists them
         "unproven": in_order(getattr(m, "unproven", [])),            # the fields it contradicts

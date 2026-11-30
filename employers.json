@@ -1,5 +1,5 @@
 {
-  "how_to_read": "Company name -> the chain addresses that company registers its job postings from. A proof counts as the employer's own only when one of these addresses registered the same facts (check 2 in job_hunt/proof.py). To add an employer you trust: copy an entry, put in the address the employer publishes, and write in \"checked\" how you confirmed the address is theirs.",
+  "how_to_read": "Company name -> the chain addresses that company registers its job postings from. A proof counts as the employer's own only when one of these addresses registered the same facts (check 2 in job_hunt/proof.py). To add an employer you trust: copy an entry, put in the address the employer publishes, and write in \"checked\" how you confirmed the address is theirs. The curators, listed apart, are people who read a real posting and register its facts for the community: a curator's record earns CURATED PROOF, never PROVEN, and a curator's address never counts as any company's.",
   "employers": {
     "Bituin Labs": {
       "addresses": [
@@ -24,6 +24,14 @@
         "0x1045ADd4d61133842bBEcd73c86fC559c2825C45"
       ],
       "checked": "Sample job board (fictional). It reposts other companies' jobs, so its address is never counted as theirs."
+    }
+  },
+  "curators": {
+    "Agent Builders PH curator": {
+      "addresses": [
+        "0xf952427b1799B975f7A417aB4b22647AfE882F62"
+      ],
+      "checked": "The Agent Builders PH session host holds this Glassnet address (python prover/curate.py init). It vouches that the host read the posting; it is never the employer."
     }
   }
 }

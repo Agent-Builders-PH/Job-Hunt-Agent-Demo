@@ -5,6 +5,7 @@
     python hunt.py --tailor 1 --note "lead with the chatbot project"
     python hunt.py --share 1                    # write match 1, its quotes and its proof to one file for the group
     python hunt.py --verify proofs/bituin-labs-junior-ai-engineer.json     # check a proof file or a shared file
+    python hunt.py --curate                     # host only: hand the last hunt's real jobs to prover/curate.py
 
 The pipeline, in order:
     wants + resume -> Hunter agent (Claude: search, read, save_job with quotes)
@@ -45,6 +46,7 @@ class Match:
     reason: str = ""                                    # the proof check's own sentence
     registrant: str = ""                                # who registered the posting: 'Bituin Labs (0x7b6a…5491)'
     confirmed_at: str = ""                              # when the employer last confirmed it (UTC, ISO format)
+    curated: bool = False                               # the record is the community curator's, not the employer's
     reposts: list[dict] = field(default_factory=list)   # the job's other links: {"url", "badge", "reason"}
 
 
@@ -122,7 +124,7 @@ def check_match(m: Match, found: proof.Proof, now: datetime, resume: Resume | No
         grounded = ground.ground(job, found)
         if not (grounded.proven or grounded.unproven) and any(job.claims(name) for name in jobs.GROUNDED_FIELDS):
             raise NotImplementedError("TODO 8: write the loop of ground() in job_hunt/ground.py")  # the template
-    m.badge, m.reason = proof.badge(result, grounded.unproven), result.reason
+    m.badge, m.reason, m.curated = proof.badge(result, grounded.unproven), result.reason, result.curated
     m.proven, m.unproven = grounded.proven, grounded.unproven
     if found.record is not None:
         m.registrant = proof.registrant(found.record)
@@ -130,7 +132,12 @@ def check_match(m: Match, found: proof.Proof, now: datetime, resume: Resume | No
     if grounded.unproven and resume is not None and wants is not None:
         # A downgraded field is Unclear now, so the job is scored again: a misread can't keep its points.
         m.score, m.reasons = score.fit_score(job, resume, wants)
-    if result.ok:
+    if result.ok and result.curated:
+        # The curator registered the link it read, and only that one. The employer registered no link at all.
+        for link in job.links[1:]:
+            m.notes.append(f"the copy on {jobs.host(link)} is not covered: the curator registered the link on "
+                           f"{jobs.host(job.url)} only")
+    elif result.ok:
         # The same job on another link (a repost): did the employer itself register that link too?
         for link in job.links[1:]:
             origin = proof.check_link(job.company, link)
@@ -155,6 +162,8 @@ def prove(shortlist: list[Match], resume: Resume, wants: Wants, say=print) -> li
     For every match that has a proof file (proofs/<job id>.json):
       1. proof.check runs the three checks: the verifier accepts it, the
          employer's own address registered these facts, the record is fresh;
+         a real job with no employer on chain may instead rest on the curator's
+         record (CURATED PROOF: the curator read it, not "the employer says so");
       2. ground.ground compares each field Claude saved with what the proof
          makes public, marks what doesn't match Unclear, and the job is scored again;
       3. a REJECTED job leaves the list. The rest come back best first.
@@ -173,6 +182,8 @@ def prove(shortlist: list[Match], resume: Resume, wants: Wants, say=print) -> li
             unanswered += 1          # the reason is on the job's own line
         elif m.badge == proof.REJECTED:
             lines.append(f"removed, REJECTED: {name}. {m.reason}")
+        elif m.badge == proof.CURATED:
+            lines.append(f"CURATED PROOF, registered by the curator, not by the employer: {name}")
         if m.unproven:
             lines.append(f"marked Unclear, the proof says otherwise: {', '.join(m.unproven)} of {name}")
         if m.proven and made_for_another_profile(wants):
@@ -327,9 +338,9 @@ def badge_line(m: Match) -> str:
     """The line under a job: its badge, who registered the posting and when, and which fields are proven."""
     job = m.job
     named = lambda names: ", ".join(label for name, label in LABELS if name in names)
-    if m.badge in (proof.PROVEN, proof.PARTLY_PROVEN):
+    if m.badge in (proof.PROVEN, proof.PARTLY_PROVEN, proof.CURATED):
         confirmed = chain.when(datetime.fromisoformat(m.confirmed_at))
-        line = f"{m.badge}  registered by {m.registrant}, confirmed {confirmed}: {named(m.proven)}"
+        line = f"{m.badge}  registered by {m.registrant}, confirmed {confirmed}" + (f": {named(m.proven)}" if m.proven else "")
         return line + (f" (not proven: {named(m.unproven)})" if m.unproven else "")
     if m.badge == proof.STALE:
         return f"{m.badge}  registered by {m.registrant}. {m.reason}"
@@ -516,13 +527,133 @@ def verify_file(path: str, say=print) -> int:
         say(str(e))
         return 1
     say(badge_line(m))
-    if m.badge in (proof.PROVEN, proof.PARTLY_PROVEN):
+    checks_out = (proof.PROVEN, proof.PARTLY_PROVEN, proof.CURATED)   # CURATED PROOF: checks out as the curator's word
+    if m.badge in checks_out:
         say(m.reason)
     for note in m.notes:
         say(f"! {note}")
     if chain.route_note():
         say(f"({chain.route_note()})")
-    return 0 if m.badge in (proof.PROVEN, proof.PARTLY_PROVEN) else 1
+    return 0 if m.badge in checks_out else 1
+
+
+# --------------------------------------------------------------------------- real jobs for the curator (host only)
+
+CURATE_NOTE = ("Written by python hunt.py --curate from the last hunt's shortlist; do not edit by hand. "
+               "prover/curate.py proves exactly these and registers them as the Agent Builders PH curator.")
+
+
+def _where(path: Path) -> str:
+    """'prover/curated_postings.json': a path as the host types it, never the folder the repo is in."""
+    try:
+        return path.resolve().relative_to(settings.ROOT).as_posix()
+    except ValueError:
+        return path.name
+
+
+def curate(say=print) -> int:
+    """python hunt.py --curate (host only): hand the last hunt's real jobs to the curator's prover.
+
+    A live hunt finds real jobs, and no real employer registers its posting for this workshop, so
+    every one of them is NO PROOF. The host can read a posting and vouch for it as the Agent
+    Builders PH curator: prover/curate.py proves the job's facts and registers them from the
+    curator's own address, and members see CURATED PROOF. The prover has its own environment and
+    never imports this app (that would load .env), so this writes down what it needs, in the shape
+    of prover/sample_postings.json: per job its id, company, title, link, posting id, title hash,
+    the six facts (jobs.facts) and the keep bit.
+
+    It reads data/shortlist.json for which jobs, and data/jobs.json for each job as the Hunter
+    saved it, before any proof check could mark a field Unclear.
+
+    Only a job whose keep bit is 1 for the sample profile is written: a Proof of Fit means
+    something only when it says "these facts pass the deal-breakers", and the proof is made
+    against the one profile pinned in chain.json, the sample person's. So it refuses outright when
+    me/wants.json is not that profile, and lists every job it leaves out, with the reason.
+
+    Pay in US dollars becomes pesos with today's USD_TO_PHP (and HOURS_PER_MONTH for hourly pay).
+    The facts are proven with the rate written in the file; a member whose .env holds another rate
+    works out another peso figure, and grounding shows that pay as not proven.
+    """
+    target = settings.CURATED_JSON
+    if not target.parent.is_dir():
+        say(f"--curate is for the session host: there is no {_where(target.parent)}/ folder here, "
+            "so there is no prover to hand the jobs to.")
+        return 1
+    try:
+        wants, sample = profile.load_wants(), profile.load_wants(settings.SAMPLE_WANTS_JSON)
+    except profile.ProfileError as e:
+        say(str(e))
+        return 1
+    vector = score.profile_vector(sample)
+    if score.profile_vector(wants) != vector:
+        say(f"Nothing was written: {_where(settings.WANTS_JSON)} is not the sample profile "
+            f"({_where(settings.SAMPLE_WANTS_JSON)}). Every Proof of Fit is made against the one profile pinned in "
+            "chain.json, the sample person's, and a shortlist made with other wants is not that profile's. "
+            "Hunt with the sample wants (copy me/sample/wants.json to me/wants.json), then run --curate again.")
+        return 1
+    if not settings.USD_TO_PHP:
+        say(jobs.RATE_HELP)
+        return 1
+    shortlist = load_shortlist()
+    if not shortlist:
+        say("There is no shortlist yet. Run a live hunt first (SEARCH_MODE=live), then python hunt.py --curate.")
+        return 1
+
+    saved = {job.id: job for job in jobs.load()}
+    vouching = {a.lower() for a in proof.curator_addresses()}
+    rows, left_out = [], []
+    for m in shortlist:
+        job = saved.get(m.job.id, m.job)       # as the Hunter saved it
+        leave = lambda why: left_out.append({"job_id": job.id, "company": job.company, "title": job.title,
+                                             "url": job.url, "why": why})
+        existing = settings.PROOFS_DIR / f"{job.id}.json"
+        if existing.exists():
+            try:
+                label = str(json.loads(existing.read_text(encoding="utf-8")).get("employer") or "")
+            except (OSError, ValueError, AttributeError):
+                label = ""
+            if label.lower() not in vouching:  # an employer's proof (the samples): the curator never replaces it
+                leave(f"it already has a proof file, proofs/{existing.name}, that is not the curator's")
+                continue
+        try:
+            facts = jobs.facts(job)
+        except jobs.RateError as e:
+            say(str(e))
+            return 1
+        if not score.keep_bit(facts, vector):
+            try:
+                why = [r for r in score.deal_breakers(job, sample) if not r.startswith("red flag")]
+            except NotImplementedError:
+                why = []
+            leave("its facts fail the sample profile's deal-breakers (keep = 0)" + (f": {', '.join(why)}" if why else "")
+                  + ". A proof of that would say 'does not fit'.")
+            continue
+        rows.append({"status": "curated", "job_id": job.id, "company": job.company, "title": job.title,
+                     "url": job.url, "posting_id": job.posting_id, "title_hash": job.title_hash,
+                     "facts": dict(zip(jobs.FACT_FIELDS, facts)), "keep": 1})
+
+    for row in left_out:
+        say(f"left out: {row['title']}, {row['company']}: {row['why']}")
+    if not rows:
+        say(f"Nothing on this shortlist can get a curated proof, so {_where(target)} was not changed.")
+        return 1
+    text = json.dumps({
+        "note": CURATE_NOTE,
+        "made_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "usd_to_php": settings.USD_TO_PHP,
+        "hours_per_month": settings.HOURS_PER_MONTH,
+        "profile": dict(zip(score.PROFILE_FIELDS, vector)),
+        "postings": rows,
+        "left_out": left_out,
+    }, indent=2, ensure_ascii=False)
+    target.write_text(text + "\n", encoding="utf-8", newline="\n")
+    say(f"Saved: {_where(target)}: {len(rows)} job{'s' if len(rows) != 1 else ''} for the curator to prove "
+        f"(USD_TO_PHP {settings.USD_TO_PHP:g}):")
+    for row in rows:
+        say(f"   {row['title']}, {row['company']}  {jobs.host(row['url'])}  facts {list(row['facts'].values())}")
+    say("Read each posting yourself before you vouch for it. Then, in the prover's environment: "
+        "python prover/curate.py prove --dry-run, then python prover/curate.py prove")
+    return 0
 
 
 # --------------------------------------------------------------------------- the command line
@@ -533,10 +664,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--note", metavar="TEXT", help="with --tailor: a note for the Tailor, e.g. 'lead with the chatbot'")
     p.add_argument("--share", metavar="N", type=int, help="write match number N, its quotes and its proof to out/")
     p.add_argument("--verify", metavar="FILE", help="check a proof file, or a file made by --share")
+    p.add_argument("--curate", action="store_true",
+                   help="host only: write the last hunt's real jobs to prover/curated_postings.json for the curator")
     args = p.parse_args(argv)
     if args.note and args.tailor is None:
         p.error("--note goes with --tailor N")
 
+    if args.curate:
+        return curate()
     if args.share is not None:
         return share(args.share)
     if args.verify:

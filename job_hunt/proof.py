@@ -2,7 +2,7 @@
 
     found = proof.load(job)                              # proofs/<job id>.json, or None
     result = proof.check(found, job.company, chain.now())
-    proof.badge(result)                                  # PROVEN, REJECTED, UNVERIFIED ORIGIN, STALE, NOT CHECKED
+    proof.badge(result)        # PROVEN, CURATED PROOF, REJECTED, UNVERIFIED ORIGIN, STALE, NOT CHECKED
 
 The idea in plain words. The host made a zero-knowledge proof for each sample job: "these six
 posting facts pass every deal-breaker of a profile I am keeping hidden". Anyone can check that
@@ -18,10 +18,36 @@ facts they are, or whether they are still true. So three checks run, in order:
     check 3 fails   STALE               ask the employer to confirm it again
     no answer       NOT CHECKED         the chain was not reached: never proven, never rejected
 
+Real jobs from the live web have no employer on chain: Bituin Labs is made up, a real company is
+not going to register its posting for this workshop. So the host plays a second role, the
+Agent Builders PH curator, with its own address in the "curators" part of employers.json. When
+check 2 fails, and only then, check() asks one more question: did the curator register exactly
+these facts for this posting (the job's own link)?
+
+    CURATED PROOF   the proof is accepted on Prismo, and the curator registered the same facts
+                    for this posting within 72 hours. It says "the curator read this posting, and
+                    these facts pass the hidden deal-breakers". It does NOT say the employer
+                    published the posting, or that the employer stands behind the facts.
+
+    the employer registered it too        PROVEN: an employer's own registration always wins
+    the employer registered OTHER facts   UNVERIFIED ORIGIN: the curator never overrules the employer
+    the curator's record is old           STALE, the same 72-hour rule
+    the curator registered other facts    it does not count: UNVERIFIED ORIGIN
+    a curator's address under a company   still not that company's: a curator never passes check 2
+
+Grounding (ground.py) runs for a curated job as for a proven one. A field it downgrades is shown
+as "not proven" beside the badge, which stays CURATED PROOF: there is no PARTLY CURATED. The
+badge already says "weaker than the employer's word", and the downgraded fields are listed on it,
+so one more badge would add a word to learn and no information.
+
+One honest limit. The registry has no company field: a record binds the link (posting id), the
+title hash and the six facts. So a curated record says which link and which facts, not which
+company; the company name beside it is what the Hunter saved from that page.
+
 Only the bytes in "calldata" are proven. Everything else in a proof file (company, employer,
 posting_id, made_at, readable) is a label for human eyes. This file never believes a label: the
 facts come from decoding the bytes, the posting id from the job's own link, and the employer's
-addresses from employers.json.
+and curator's addresses from employers.json.
 """
 from __future__ import annotations
 
@@ -36,7 +62,7 @@ from .jobs import Job, norm
 MAX_PROOF_AGE = timedelta(hours=72)
 FORMAT = "job-hunt-proof-of-fit/1"
 
-PROVEN, PARTLY_PROVEN = "PROVEN", "PARTLY PROVEN"
+PROVEN, PARTLY_PROVEN, CURATED = "PROVEN", "PARTLY PROVEN", "CURATED PROOF"
 UNVERIFIED_ORIGIN, STALE, REJECTED = "UNVERIFIED ORIGIN", "STALE", "REJECTED"
 NO_PROOF, NOT_CHECKED = "NO PROOF", "NOT CHECKED"
 BADGE_WHEN_CHECK_FAILS = {1: REJECTED, 2: UNVERIFIED_ORIGIN, 3: STALE}
@@ -47,6 +73,7 @@ class ProofResult:
     ok: bool
     check: int         # the check that failed; 0 when every check passed, or when none could be run
     reason: str
+    curated: bool = False   # the facts rest on the community curator's record, not the employer's
 
     @property
     def not_checked(self) -> bool:
@@ -116,18 +143,49 @@ def load(job: Job) -> Proof | None:
 # --------------------------------------------------------------------------- employers.json
 # Written for members.
 
-def employers() -> dict[str, list[str]]:
-    """employers.json: company name -> the chain addresses it registers its postings from."""
+def _listed(part: str) -> dict[str, list[str]]:
+    """One part of employers.json ("employers" or "curators"): name -> its chain addresses."""
     if not settings.EMPLOYERS_JSON.exists():
         return {}
-    listed = json.loads(settings.EMPLOYERS_JSON.read_text(encoding="utf-8")).get("employers", {})
+    listed = json.loads(settings.EMPLOYERS_JSON.read_text(encoding="utf-8")).get(part, {})
     return {name: [str(a) for a in entry.get("addresses", [])] for name, entry in listed.items()}
 
 
+def employers() -> dict[str, list[str]]:
+    """employers.json: company name -> the chain addresses it registers its postings from."""
+    return _listed("employers")
+
+
+def curators() -> dict[str, list[str]]:
+    """employers.json, its "curators" part: curator name -> the addresses it registers postings from.
+
+    Kept apart from the employers on purpose. A curator vouches that it read a posting; it is
+    nobody's employer, so its addresses are never handed to check 2.
+    """
+    return _listed("curators")
+
+
+def curator_addresses() -> list[str]:
+    return [address for addresses in curators().values() for address in addresses]
+
+
+def curator_name(address: str) -> str:
+    """Which curator holds this address? '' when none."""
+    for name, addresses in curators().items():
+        if address.lower() in (a.lower() for a in addresses):
+            return name
+    return ""
+
+
 def addresses_for(company: str) -> list[str]:
-    """The company's own addresses. Empty when employers.json does not list the company."""
-    wanted = norm(company)
-    return [address for name, addresses in employers().items() if norm(name) == wanted for address in addresses]
+    """The company's own addresses. Empty when employers.json does not list the company.
+
+    A curator's address is left out even when somebody lists it under a company too: a curator
+    can vouch for a posting, never stand in for its employer.
+    """
+    wanted, vouching = norm(company), {a.lower() for a in curator_addresses()}
+    return [address for name, addresses in employers().items() if norm(name) == wanted
+            for address in addresses if address.lower() not in vouching]
 
 
 def name_of(address: str) -> str:
@@ -205,8 +263,47 @@ def verify(proof: Proof, company: str, now: datetime) -> ProofResult:
 # --------------------------------------------------------------------------- what hunt.py calls
 # Written for members.
 
+def employer_record(proof: Proof, company: str) -> chain.Record | None:
+    """Any record one of the company's own addresses holds for this posting, whatever its facts."""
+    for address in addresses_for(company):
+        lookup = chain.registered(address, proof.posting_id)
+        if not lookup.checked:
+            raise NotChecked(lookup.detail)
+        if lookup.record is not None:
+            return lookup.record
+    return None
+
+
+def curated(proof: Proof, company: str, now: datetime, failed: ProofResult) -> ProofResult:
+    """Check 2 failed. Did the community curator register exactly these facts for this posting?
+
+    The curator is asked through registered(), the same question check 2 asks the company's
+    addresses, so its record must hold the very facts the proof proves. Then the same 72-hour
+    rule as check 3. `failed` is check 2's own result, given back when the curator has no record.
+    """
+    if not curator_addresses():
+        return failed                  # no curator listed: check 2's answer stands, word for word
+    if employer_record(proof, company) is not None:
+        # The employer registered this posting with other facts. Its word wins, and it disagrees.
+        return ProofResult(False, 2, f"{company} registered other facts for this posting than the proof proves. "
+                                     "The employer's own record wins over a curator's.")
+    record = registered(proof, curator_addresses())
+    if record is None:
+        return failed
+    name, age = curator_name(record.employer), now - record.confirmed_at
+    if age > MAX_PROOF_AGE:
+        return ProofResult(False, 3, f"The {name}, not {company}, registered these facts. Last confirmed "
+                                     f"{age.days} days ago. Ask the curator to confirm it again.", curated=True)
+    return ProofResult(True, 0, f"Accepted on Prismo, and registered by the {name}, not by {company}: the curator "
+                                "read this posting, and these facts pass the hidden deal-breakers. It does not say "
+                                f"{company} published it.", curated=True)
+
+
 def check(proof: Proof, company: str, now: datetime) -> ProofResult:
-    """Every check on one proof. First what the file itself shows, with no chain call; then verify()."""
+    """Every check on one proof. First what the file itself shows, with no chain call; then verify().
+
+    When verify() fails check 2, and only then, the curator's record is tried (curated() above).
+    """
     # A file that is not laid out as a proof proves nothing.
     if proof.damaged:
         return ProofResult(False, 1, proof.damaged)
@@ -219,14 +316,22 @@ def check(proof: Proof, company: str, now: datetime) -> ProofResult:
         return ProofResult(False, 1, "This proof is about another profile than the one pinned in chain.json, "
                                      "so it says nothing about this community's deal-breakers.")
     try:
-        return verify(proof, company, now)
+        result = verify(proof, company, now)
+        if result.check == 2:          # a real proof, but none of the company's addresses registered these facts
+            result = curated(proof, company, now, result)
+        return result
     except NotChecked as e:
         return ProofResult(False, 0, str(e))
 
 
 def badge(result: ProofResult, unproven: list[str] | None = None) -> str:
-    """The badge a checked proof earns. `unproven` is what grounding had to downgrade (ground.py)."""
+    """The badge a checked proof earns. `unproven` is what grounding had to downgrade (ground.py).
+
+    A curated proof stays CURATED PROOF with fields downgraded; the badge line lists them.
+    """
     if result.ok:
+        if result.curated:
+            return CURATED
         return PARTLY_PROVEN if unproven else PROVEN
     return BADGE_WHEN_CHECK_FAILS.get(result.check, NOT_CHECKED)
 
@@ -267,6 +372,9 @@ def short(address: str) -> str:
 
 
 def registrant(record: chain.Record) -> str:
-    """'Bituin Labs (0x7b6a…5491)': who registered a record, by the name employers.json gives the address."""
-    name = name_of(record.employer)
+    """'Bituin Labs (0x7b6a…5491)': who registered a record, by the name employers.json gives the address.
+
+    A curator's address is named as the curator ('Agent Builders PH curator (0x…)'), never as a company.
+    """
+    name = curator_name(record.employer) or name_of(record.employer)
     return f"{name} ({short(record.employer)})" if name else short(record.employer)
