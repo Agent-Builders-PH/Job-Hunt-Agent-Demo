@@ -208,17 +208,27 @@ Checked against the installed agno 3.1.3:
 - **The day's dollar rate**, which the host shares. Pay in USD is converted by code, never by the model.
 - **Nothing for the chain.** No wallet, no key, no account: reading Prismochain Glassnet is free, and you build with recorded answers anyway (§4).
 
-### Five commands (Windows PowerShell)
+### Six commands (Windows PowerShell)
+
+Type them one at a time, and press Enter after each:
 
 ```powershell
 git clone https://github.com/Agent-Builders-PH/Job-Hunt-Agent-Demo.git
 cd Job-Hunt-Agent-Demo
 uv venv --python 3.12
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 .venv\Scripts\activate
 uv pip install -r requirements.txt
 ```
 
-macOS or Linux: use `source .venv/bin/activate` instead of the second-last line. No uv? `python -m venv .venv`, then `pip install -r requirements.txt`.
+- `uv venv --python 3.12` makes the project's own Python in `.venv`, and downloads Python 3.12 the first time. Type `--python 3.12` every time: without it, uv may pick another Python on your laptop.
+- `Set-ExecutionPolicy` is needed **once per laptop**, so PowerShell may run the activate script. It changes a setting for your own Windows account only, and needs no admin. If PowerShell asks you to confirm, type `Y`. Skip it and the next line stops with `running scripts is disabled on this system`.
+- `.venv\Scripts\activate` turns the project's Python on: your prompt now starts with `(Job-Hunt-Agent-Demo)`. Do it again every time you open a new PowerShell window for this project.
+- The install ends with `Installed 39 packages`, including `+ agno==3.1.3` and `+ anthropic==1.14.0`.
+
+**Can't change the setting?** Some work laptops block it. Skip the `Set-ExecutionPolicy` and activate lines, and put `uv run` in front of every `python` command instead, for example `uv run python check.py`. uv finds the project's Python by itself, so nothing needs turning on.
+
+macOS or Linux: skip `Set-ExecutionPolicy`, and use `source .venv/bin/activate` to turn the project's Python on.
 
 ### Add your key and the rate
 
@@ -227,7 +237,7 @@ copy .env.example .env
 notepad .env
 ```
 
-Replace `sk-ant-your-key-here` with your Anthropic key. Paste the host's rate after `USD_TO_PHP=` (for example `USD_TO_PHP=56`). Leave `SEARCH_MODE=cached` and `CHAIN_MODE=cached` for now. Save and close. `.env` is in `.gitignore`, so your key never gets committed.
+Run the `copy` line only once: running it again replaces your `.env`, key and all, with the example. Replace `sk-ant-your-key-here` with your Anthropic key. Paste the host's rate after `USD_TO_PHP=` (for example `USD_TO_PHP=56`). No quotes, no spaces. Leave `SEARCH_MODE=cached` and `CHAIN_MODE=cached` for now. Save and close. `.env` is in `.gitignore`, so your key never gets committed.
 
 ### Check it
 
@@ -254,7 +264,11 @@ Phase 1
 Next: finish Phase 1 (the first TODO or FAIL above), then python check.py 1
 ```
 
-**TODO** lines are normal: they're the work ahead of you. Only **FAIL** lines need fixing now. Your Python version may differ.
+**TODO** lines are normal: they're the work ahead of you. Only **FAIL** lines need fixing now. Your Python version may differ, but it must say 3.12.
+
+- `FAIL  python and packages: agno isn't installed in this Python` means the project's Python isn't on. `check.py` stops right there, since every other check would fail the same way. Run `.venv\Scripts\activate`, or `uv run python check.py`.
+- No key yet? `python check.py --offline` skips the key check; everything else works the same.
+- No rate yet? `check.py` says `USD_TO_PHP not set yet` and still passes, because every check uses its own rate (56). `python hunt.py` needs yours, and stops and asks for it before Claude runs.
 
 > **Prefer clicking?** `python app.py` opens the same agent in your browser (see the end of §7). Before you finish the TODOs, it names the TODO the pipeline stopped at.
 
@@ -451,9 +465,14 @@ No fields are listed after the badge: a bare proof file has no saved job to comp
 **Goal:** a Hunter agent that finds job posts, reads each one, and saves what it read. You build in cached mode; one setting switches it to the real web.
 **File:** `job_hunt/hunter.py`
 
+> **How to paste a TODO, every time.** Open the file (`code .` for VS Code, or `notepad job_hunt\hunter.py`), press **Ctrl+F**, and search for `TODO 1` (or 2, 3...). Each TODO has one placeholder line to **delete**, and you paste the code shown here **in its place**:
+> - **TODOs 1, 2 and 4** replace a line like `WEB_SEARCH = {}`. Paste at the left edge, with no spaces in front.
+> - **TODOs 3 and 5 to 8** replace the `raise NotImplementedError(...)` line inside a function. The `def` line and its docstring are already in your file, so paste **only the lines under them**. Each pasted line starts with **4 spaces** (8 under an `if` or `for`): spaces, not the Tab key.
+> - Leave the old line in, and `check.py` keeps saying TODO, and asks whether it is still below your code. Paste a second `def` line inside the first, and `check.py` asks about that too.
+
 ### TODO 1: the web search tool (`hunter.py`)
 
-A server tool is a plain dict, because Anthropic runs it, not you. Replace `WEB_SEARCH = {}` with:
+A server tool is a plain dict, because Anthropic runs it, not you. Search for `TODO 1`. Delete the line `WEB_SEARCH = {}` below its comment, and paste this in its place, starting at the left edge:
 
 ```python
 WEB_SEARCH = {
@@ -471,6 +490,8 @@ WEB_SEARCH = {
 
 ### TODO 2: the web fetch tool (`hunter.py`)
 
+The same way: search for `TODO 2`, delete the line `WEB_FETCH = {}`, and paste this in its place, at the left edge:
+
 ```python
 WEB_FETCH = {
     "type": "web_fetch_20250910",
@@ -485,10 +506,22 @@ WEB_FETCH = {
 
 ### TODO 3: the Hunter's tools (`hunter.py`)
 
-One line decides: Anthropic's server tools, or your cached client tools. Replace the `raise NotImplementedError(...)` line, so the function reads:
+One line decides: Anthropic's server tools, or your cached client tools. Search for `TODO 3`. The `def` line and its docstring are already in your file; don't paste them again:
 
 ```python
 def build_hunter() -> Agent:
+    """The Hunter agent: Claude, two web tools, and your save_job."""
+```
+
+At the bottom of that function, delete this line:
+
+```python
+    raise NotImplementedError("TODO 3: build the Hunter agent in job_hunt/hunter.py")
+```
+
+and paste only these lines in its place. Each starts with 4 spaces (spaces, not a Tab); the four lines inside `Agent(` start with 8:
+
+```python
     web = [WEB_SEARCH, WEB_FETCH] if settings.SEARCH_MODE == "live" else [cache.search_jobs, cache.read_posting]
     return Agent(
         name="Hunter",
@@ -497,6 +530,8 @@ def build_hunter() -> Agent:
         tools=[*web, save_job],
     )
 ```
+
+The `# TODO 3` comment lines above it can stay. A second `def build_hunter` line pasted inside the function makes it return nothing: `check.py` then says `build_hunter() returned None: did you paste a second def build_hunter inside it?`.
 
 **The lesson in that line:** the same agent and the same instructions work with Anthropic's tools or with yours. Cached mode swaps `web_search` and `web_fetch` for two strict client tools in `cache.py` that read `postings/`, so everyone in the room gets the same 10 posts, and the session never depends on live job boards.
 
@@ -574,7 +609,7 @@ Each call answers with a capital-letter status Claude reads: `SAVED:`, `DUPLICAT
 
 ### TODO 4: `save_job` as a strict tool (`tools.py`)
 
-The schema is the form Claude fills in for each posting. Strict mode guarantees every field is present, nothing extra, and every enum respected. Replace `SAVE_JOB_SCHEMA = {}` and `save_job = None` with:
+The schema is the form Claude fills in for each posting. Strict mode guarantees every field is present, nothing extra, and every enum respected. Search for `TODO 4` in `job_hunt/tools.py`. Delete **both** lines at the very bottom of the file, `SAVE_JOB_SCHEMA = {}` and `save_job = None`, and paste this in their place, starting at the left edge. If `save_job = None` is still below your code, it wipes your tool out again:
 
 ```python
 SAVE_JOB_SCHEMA = {
@@ -650,9 +685,22 @@ save_job = Function(
 | Pay floor | The top of the range, in PHP a month, is below `pay_floor_php_month` | `below your pay floor`, or `USD pay below floor` |
 | Red flag | Any red flag except `contains instructions to AI`, which is shown but never drops a job | e.g. `red flag: training fee` |
 
+Search for `TODO 5` in `job_hunt/score.py`. These two lines are already in your file; don't paste them again:
+
 ```python
 def deal_breakers(job: Job, wants: Wants) -> list[str]:
     """Why this job is dropped. An empty list means it stays."""
+```
+
+At the bottom of that function, delete this line:
+
+```python
+    raise NotImplementedError("TODO 5: write deal_breakers in job_hunt/score.py")
+```
+
+and paste only these lines in its place. Each starts with 4 spaces; a line under an `if` starts with 8:
+
+```python
     reasons = []
     # Closed: filled, closed or expired.
     if not job.still_open:
@@ -675,6 +723,8 @@ def deal_breakers(job: Job, wants: Wants) -> list[str]:
     return reasons
 ```
 
+A second `def deal_breakers` line pasted inside the function makes it return nothing: `check.py` then says `deal_breakers() returned None: did you paste a second def deal_breakers inside it?`. The same goes for TODOs 3, 6, 7 and 8.
+
 `jobs.monthly_php(job)` is written for you: hourly pay × `HOURS_PER_MONTH`, yearly ÷ 12, USD × `USD_TO_PHP`. Case 5 is USD 5 an hour × 160 × 56 = PHP 44,800, below the PHP 60,000 floor. **The model never does currency math.** Every rule that applies adds a reason, in the table's order; the shortlist tallies each dropped job under its first one.
 
 ### TODO 6: the fit score (`score.py`)
@@ -688,9 +738,22 @@ def deal_breakers(job: Job, wants: Wants) -> list[str]:
 | Setup | 15 | 15 if it's one you accept; 7 if `Unclear` |
 | Experience | 15 | 15 if `years_required` is at most your years; 7 if one year over; 0 beyond |
 
+Search for `TODO 6`, further down `score.py`. These two lines are already in your file:
+
 ```python
 def fit_score(job: Job, resume: Resume, wants: Wants) -> tuple[int, list[str]]:
     """How well a job that passed the deal-breakers fits: (score from 0 to 100, reasons)."""
+```
+
+At the bottom of that function, delete this line:
+
+```python
+    raise NotImplementedError("TODO 6: write fit_score in job_hunt/score.py")
+```
+
+and paste only these lines in its place, 4 spaces in front of each (8 under an `if`, `elif` or `else`). The empty lines can stay empty:
+
+```python
     reasons = []
 
     # Skills, 50 points: the share of the post's skills found in resume.md.
@@ -812,11 +875,22 @@ Both chain helpers raise `NotChecked` when the chain gave no answer, so "no answ
 
 ### TODO 7: the three checks (`proof.py`)
 
-The first check that fails stops there and names itself. Replace the `raise NotImplementedError(...)` line, so the function reads:
+The first check that fails stops there and names itself. Search for `TODO 7` in `job_hunt/proof.py`. These two lines are already in your file:
 
 ```python
 def verify(proof: Proof, company: str, now: datetime) -> ProofResult:
     """The three checks, in order. The first one that fails stops here and names itself."""
+```
+
+At the bottom of that function, delete this line:
+
+```python
+    raise NotImplementedError("TODO 7: write the three checks in verify() in job_hunt/proof.py")
+```
+
+and paste only these lines in its place, 4 spaces in front of each (8 under an `if`; the second half of the long `return` line lines up under the first quote, as shown):
+
+```python
     # Check 1: the verifier contract on Prismo accepts exactly these bytes
     if not accepted(proof):
         return ProofResult(False, 1, "The verifier contract on Prismo rejects this proof: edited or forged.")
@@ -849,12 +923,23 @@ This is where the AI and the cryptography meet. For each field Claude stated, co
 | `pay` | The top of the saved range, in pesos a month (by `monthly_php`), equals the proven amount |
 | `status` | A job saved as closed is proven closed |
 
-`matches(job, name, proof)` above it does each comparison. You write the loop:
+`matches(job, name, proof)` above it does each comparison. You write the loop. Search for `TODO 8` in `job_hunt/ground.py`. These three lines are already in your file; keep them, and don't paste them again:
 
 ```python
 def ground(job: Job, proof: Proof) -> Grounded:
     """Sort the fields Claude stated into proven and unproven, and downgrade the unproven ones."""
     proven, unproven = [], []
+```
+
+At the bottom of that function, the last line of the file, delete this line:
+
+```python
+    raise NotImplementedError("TODO 8: write the loop in ground() in job_hunt/ground.py")
+```
+
+and paste only these lines in its place. The `for` and `return` lines start with 4 spaces, the `if` and `else` lines inside the `for` with 8, and the lines under an `if` or `else` with 12:
+
+```python
     for name in GROUNDED_FIELDS:         # title, setup, open_to_ph, shift, pay, status
         if not job.claims(name):
             continue                     # the page didn't say, so there is nothing to prove
@@ -1173,11 +1258,21 @@ macOS or Linux: `cp solutions/hunter.py job_hunt/hunter.py`, and so on.
 | You see | Why | Fix |
 |---|---|---|
 | `No .env yet` | You haven't copied the example | `copy .env.example .env`, then paste your key and the rate |
-| `ANTHROPIC_API_KEY in .env is empty or still the placeholder` | `.env` still says `sk-ant-your-key-here` | Paste your real key and save |
+| `ANTHROPIC_API_KEY in .env is empty or still the placeholder` | `.env` still says `sk-ant-your-key-here` | Paste your key from console.anthropic.com and save, or run `python check.py --offline` until you have one |
 | `Anthropic rejected the key in .env (401)` | A wrong or revoked key | Create a new key in the Claude Console |
 | `Claude can't be reached with the key in .env, or there is none` | `hunt.py` got no answer from Claude | Paste a working `ANTHROPIC_API_KEY` into `.env` |
+| `running scripts is disabled on this system` | PowerShell won't run the activate script yet | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again. Or put `uv run` in front: `uv run python check.py` |
+| `agno isn't installed in this Python ... the project's Python isn't on`, then `Stopped here` | `.venv` isn't activated, so this is another Python | `.venv\Scripts\activate` (your prompt starts with `(Job-Hunt-Agent-Demo)`), or `uv run python check.py` |
+| `agno isn't installed in .venv yet` | The install step was skipped | `uv pip install -r requirements.txt` |
 | `agno ... is installed; this module is pinned to 3.1.3` | An older venv or a global install | Activate `.venv`, then `uv pip install -r requirements.txt` |
-| `USD_TO_PHP in .env is empty` or `USD_TO_PHP is not set` | `.env` is missing the day's rate | Paste the rate the host shares, e.g. `USD_TO_PHP=56` |
+| `USD_TO_PHP not set yet` in `check.py` | No rate in `.env` yet. Not a FAIL: every check uses its own rate (56) | Paste the host's rate before `python hunt.py`, e.g. `USD_TO_PHP=56` |
+| `USD_TO_PHP is not set` from `hunt.py` | The hunt needs the day's rate, and stops before Claude runs | Paste the rate the host shares, e.g. `USD_TO_PHP=56` |
+| `USD_TO_PHP=... in .env is not a number above 0` | A typo, or a word after the number | Just the number: `USD_TO_PHP=56` |
+| `TODO 1: ... (is the old WEB_SEARCH = {} line still below your code?)` | You pasted the answer but kept the placeholder, which empties it again | Delete the old line (`WEB_SEARCH = {}`, `WEB_FETCH = {}`, `SAVE_JOB_SCHEMA = {}` or `save_job = None`) |
+| `build_hunter() returned None: did you paste a second def build_hunter inside it?` (or `deal_breakers`, `fit_score`, `verify`, `ground`) | The whole function went inside the one already there | Delete the second `def` line and its docstring, then move the lines under it 4 spaces to the left |
+| `IndentationError: unexpected indent` | A line has spaces in front where it shouldn't | TODOs 1, 2 and 4 start at the left edge |
+| `IndentationError: expected an indented block` or `unindent does not match` | A line inside a function lost its spaces | 4 spaces inside a function, 8 under an `if` or `for` |
+| `TabError: inconsistent use of tabs and spaces` | Some lines use the Tab key | Retype the space in front of each line as spaces |
 | `Web search or web fetch is switched off for your Claude Console org` (or a `400 ... not enabled`) | An org admin switched the tool off | Ask the admin to turn it on, or stay in cached mode |
 | `url_not_in_prior_context` | Claude tried a URL that never appeared in the conversation | Expected: URLs must come from you, a tool result or a search |
 | `skipped <url>: url_not_accessible` (or `url_not_allowed`) | A JavaScript page, robots.txt, or a blocked domain | The Hunter skips it; try the company's own careers page |

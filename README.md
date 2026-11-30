@@ -1,7 +1,12 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/ab-logo-white.png">
-    <img src="assets/ab-logo-dark.png" alt="Agent Builders Philippines" width="320">
+    <img src="assets/ab-logo-dark.png" alt="Agent Builders Philippines" width="300">
+  </picture>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/prismo-logo-white.png">
+    <img src="assets/prismo-logo-dark.png" alt="Prismo" width="200">
   </picture>
 </p>
 
@@ -13,11 +18,9 @@ You'll build it in three phases: a **Hunter** agent that searches, reads and sav
 
 📘 **Follow [MODULE.md](MODULE.md)**. It walks you through everything, from setup to all 12 test cases.
 
-🧭 **Prefer a click-through checklist?** This repo has a walkthrough guide, [WALKTHROUGH.html](WALKTHROUGH.html), with an interactive map of how the agent works, every step with copy buttons, and tick-boxes that remember your progress. GitHub shows that file as source code, so open your local copy after cloning: `start WALKTHROUGH.html` (Windows) or `open WALKTHROUGH.html` (macOS).
-<!-- HOST: add the online walkthrough link here, the same way as Episodes 2 and 3:
-     Open the **[walkthrough guide](https://claude.ai/artifact/...)**. A copy is also in this repo as WALKTHROUGH.html. -->
+🧭 **Prefer a click-through checklist?** Open the **[walkthrough guide](https://claude.ai/artifact/FeYNZm2rTRvgQxAfWcmmyi)**: an interactive map of how the agent works, every step with copy buttons and what you should see, and tick-boxes that remember your progress. A copy is also in this repo as [WALKTHROUGH.html](WALKTHROUGH.html); GitHub shows that file as source code, so open your local copy after cloning: `start WALKTHROUGH.html` (Windows) or `open WALKTHROUGH.html` (macOS).
 
-🖥️ **Prefer a browser?** Run `python app.py` and open http://127.0.0.1:8767: the same agent, with the four steps, the ranked shortlist and each job's proof badge. Until your TODOs are done, it shows which one the pipeline stopped at.
+🖥️ **Prefer a browser?** Run `python app.py` and open http://127.0.0.1:8767: the same agent, with the four steps, the ranked shortlist and each job's proof badge. Under a badge, **View on the Prismo explorer ↗** opens the transaction that registered the job's facts on the chain. Until your TODOs are done, it shows which one the pipeline stopped at.
 
 ## What you need
 
@@ -105,7 +108,7 @@ Success looks like this. Your Python version may differ:
 
 ```
 Phase 0
-      Python 3.12.13, agno 3.1.3, anthropic 1.14.0
+      Python 3.12.3, agno 3.1.3, anthropic 1.14.0
   PASS  python and packages
       setup ok, SEARCH_MODE=cached, CHAIN_MODE=cached, 10 sample posts, USD_TO_PHP=56
   PASS  settings and samples ready
@@ -115,13 +118,18 @@ Phase 0
 
 Phase 1
   TODO  todo1 web search tool: TODO 1: write the WEB_SEARCH dict in job_hunt/hunter.py
+  TODO  todo2 web fetch tool: TODO 2: write the WEB_FETCH dict in job_hunt/hunter.py
+  TODO  todo3 hunter tools: TODO 3: give the Hunter its tools in build_hunter() (job_hunt/hunter.py)
+  PASS  cached tools read the sample posts
   ...
 Next: finish Phase 1 (the first TODO or FAIL above), then python check.py 1
 ```
 
-**TODO** lines are normal: they're the work ahead of you. Only **FAIL** lines need fixing now. The line under `Phase 0` must say `Python 3.12`. If it says another version, or you see `FAIL  python and packages: agno isn't installed`, the project's Python isn't on: go back to step 4.
+**TODO** lines are normal: they're the work ahead of you. A fresh starter prints 25 of them, and no FAIL. Only **FAIL** lines need fixing now. The line under `Phase 0` must say `Python 3.12`. If it says another version, or you see `FAIL  python and packages: agno isn't installed in this Python`, the project's Python isn't on: go back to step 4. `check.py` stops right after that line, because every other check would fail the same way.
 
 No key yet? Run `python check.py --offline`. It skips the key check, and everything else works the same.
+
+No rate yet? `check.py` says `USD_TO_PHP not set yet` and still passes: every check uses its own rate (56). `python hunt.py` needs yours, and stops and asks for it before Claude runs.
 
 **Can't change the setting in step 3?** Some work laptops block it. Skip steps 3 and 4, and put `uv run` in front of every `python` command instead, for example `uv run python check.py`. uv finds the project's Python by itself, so nothing needs turning on.
 
@@ -149,7 +157,7 @@ Open the project in VS Code with `code .`, or one file in Notepad, for example `
 - **TODOs 3 and 5 to 8 go inside a function.** Every line starts with 4 spaces, like the TODO comment above it, and 8 spaces under an `if` or `for`. Use spaces, not the Tab key (VS Code turns a Tab into spaces for you; Notepad doesn't).
 - **The `def` line is already there.** MODULE.md shows each whole function so you can see where your lines go. Paste only the lines under the `def` line and its docstring, the `"""..."""` line.
 
-After each TODO, save the file and run the offline checks for that phase. No Claude calls, no cost:
+After each TODO, save the file and run the offline checks for that phase. There are 41 of them across Setup and the three phases, with a scripted Hunter in Claude's place and a fake Prismo node: no Claude calls, no cost:
 
 ```powershell
 python check.py 1 --offline     # PASS / FAIL (with a hint) / TODO
@@ -161,22 +169,33 @@ Behind by more than a phase? Copy the finished file from `solutions/` into `job_
 
 When `python check.py 3` prints `12 of 12 cases pass`, you're done. 🎉 Its last line then says `All 12 cases pass. Try it: python hunt.py   then   python hunt.py --tailor 1   then   python app.py`.
 
+In the shortlist `python hunt.py` prints, every proof line now has the link to its transaction on the Prismo explorer, which anyone can open:
+
+```
+ 1. 86  Junior AI Engineer, Bituin Labs    Remote  PHP 80,000-100,000/mo
+        PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
+        on chain   https://explorer.glassnet.prismo.network/tx/0x8cb36b242375b90638a5c4da808d2aeb8d3b8b340000ae9481893bb5df11071d
+```
+
 ## If something goes wrong
 
 | You see | What to do |
 |---|---|
 | `uv : The term 'uv' is not recognized` (or the same for `git`) | Install it (see "What you need"), then close PowerShell and open it again |
 | `activate.ps1 cannot be loaded because running scripts is disabled on this system` | Do step 3, then step 4 again. Or use `uv run python ...` instead |
-| `FAIL  python and packages: agno isn't installed. Activate .venv, then: uv pip install -r requirements.txt`, followed by a long list of `FAIL ... No module named 'agno'` (or the line under `Phase 0` says `Python 3.13`) | The project's Python isn't on. Do step 4: your prompt must start with `(Job-Hunt-Agent-Demo)`. Or use `uv run python check.py` |
+| `FAIL  python and packages: agno isn't installed in this Python (...), so the project's Python isn't on`, then `Stopped here: every other check needs agno` (or the line under `Phase 0` says `Python 3.13`) | The project's Python isn't on. Do step 4: your prompt must start with `(Job-Hunt-Agent-Demo)`. Or use `uv run python check.py` |
+| `FAIL  python and packages: agno isn't installed in .venv yet` | Do step 5 |
 | `FAIL  anthropic key works: No .env yet` | Do step 6 |
-| `FAIL  settings and samples ready: USD_TO_PHP in .env is empty` | Put the host's rate after `USD_TO_PHP=` in `.env`, and save |
-| `FAIL  anthropic key works: ANTHROPIC_API_KEY in .env is empty or still the placeholder` | Paste your key after `ANTHROPIC_API_KEY=` in `.env`, and save. Or use `--offline` until you have one |
-| `FAIL  anthropic key works: Anthropic rejected the key in .env (401)` | The key is wrong or revoked. Make a new one in the Claude Console and paste it again |
-| You pasted a TODO, and `check.py` still says TODO for it | The old line is still there: `WEB_SEARCH = {}`, `save_job = None`, or the `raise NotImplementedError(...)` line. Delete it, save, run the check again |
+| `USD_TO_PHP not set yet` | Not a FAIL: the checks use their own rate. Put the host's rate after `USD_TO_PHP=` in `.env` before you run `python hunt.py` |
+| `USD_TO_PHP is not set` (from `python hunt.py`) | Put the host's rate after `USD_TO_PHP=` in `.env`, and save |
+| `FAIL  anthropic key works: ANTHROPIC_API_KEY in .env is empty or still the placeholder. Paste your key from console.anthropic.com into .env, or run python check.py --offline` | Paste your key after `ANTHROPIC_API_KEY=` in `.env`, and save. Or use `--offline` until you have one |
+| `FAIL  anthropic key works: Anthropic rejected the key in .env (401)`, or `Claude can't be reached with the key in .env` from `hunt.py` | The key is wrong or revoked. Make a new one in the Claude Console and paste it again |
+| `TODO 1: write the WEB_SEARCH dict in job_hunt/hunter.py (is the old WEB_SEARCH = {} line still below your code?)` (or `WEB_FETCH = {}`, `save_job = None`) | You pasted the code but kept the old line, which empties it again. Delete the old line, save, run the check again |
+| You pasted TODO 3 or 5 to 8, and `check.py` still says TODO for it | The `raise NotImplementedError(...)` line is still there, above your code. Delete it, save, run the check again |
 | `IndentationError: unexpected indent` | A line has spaces in front where it shouldn't. TODOs 1, 2 and 4 start at the left edge |
-| `IndentationError: expected an indented block` or `unindent does not match` | Lines inside a function start with 4 spaces, and the lines under an `if` or `for` with 8 |
+| `SyntaxError: 'return' outside function`, `IndentationError: expected an indented block` or `unindent does not match` | Lines inside a function start with 4 spaces, and the lines under an `if` or `for` with 8 |
 | `TabError: inconsistent use of tabs and spaces` | Some lines use the Tab key. Delete the space in front of each line and type 4 spaces instead |
-| `FAIL  todo3 hunter tools: build_hunter() should return an Agent` | You pasted a second `def build_hunter` line inside the function. Delete it, and move the lines under it 4 spaces to the left |
+| `build_hunter() returned None: did you paste a second def build_hunter inside it?` (or `deal_breakers`, `fit_score`, `verify`, `ground`) | You pasted the whole function inside the one already there. Delete the second `def` line and the docstring under it, and move the lines under it 4 spaces to the left |
 | `Port 8767 is already in use` | `app.py` is already running in another window. Close it, or run `$env:HUNT_PORT="8770"; python app.py` |
 
 More fixes, one for every message `check.py` and `hunt.py` print, are in MODULE §10.

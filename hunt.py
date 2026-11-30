@@ -19,10 +19,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
+import re
 import sys
 from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime, timezone
 from pathlib import Path
+
+from agno.utils import log as agno_log
 
 from job_hunt import cache, chain, ground, honesty, hunter, jobs, profile, proof, score, settings, tools
 from job_hunt.jobs import Job
@@ -31,6 +35,19 @@ from job_hunt.tailor import Tailored, TailorError, as_markdown, retry_message, t
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")  # so ₱ in a quoted line prints on Windows
+
+
+class _NoKeyNoise(logging.Filter):
+    """A wrong or missing key makes Agno log three raw ERROR lines (status 401, the provider error, the
+    failed run) before friendly() can say what to fix. Drop just those; every other log line still prints."""
+    AUTH = re.compile(r"\b401\b|authentication_error|invalid x-api-key|authentication method", re.I)
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not (record.levelno >= logging.ERROR and self.AUTH.search(record.getMessage()))
+
+
+for _log in (agno_log.agent_logger, agno_log.team_logger, agno_log.workflow_logger):
+    _log.addFilter(_NoKeyNoise())
 
 
 @dataclass

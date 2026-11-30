@@ -48,6 +48,7 @@ CHECK_RATE = 56.0          # the checks' own USD_TO_PHP: USD 5 an hour x 160 x 5
 SAMPLE_ME = ROOT / "me" / "sample"
 PHASES = (1, 2, 3)
 OFFLINE, LIVE = [], []
+STOP: list[str] = []       # a package the checks need is missing: stop after the line that says so
 
 
 def offline(phase: int):
@@ -176,11 +177,34 @@ def scripted_hunter(reverse: bool = False):
     return run
 
 
+def leftover(file: str, *names: str) -> str:
+    """' (is the old `X = ...` line still below your code?)' when the file assigns X more than once.
+
+    The template's placeholder (WEB_SEARCH = {}, save_job = None) left below a pasted
+    answer quietly empties it again. Only said when there really are two lines.
+    """
+    text = (ROOT / file).read_text(encoding="utf-8")
+    old = {"WEB_SEARCH": "WEB_SEARCH = {}", "WEB_FETCH": "WEB_FETCH = {}",
+           "SAVE_JOB_SCHEMA": "SAVE_JOB_SCHEMA = {}", "save_job": "save_job = None"}
+    twice = [old[n] for n in names if len(re.findall(rf"^{n}\s*=", text, re.M)) > 1]
+    return f" (is the old {' / '.join(twice)} line still below your code?)" if twice else ""
+
+
+def returned_none(fn) -> str:
+    """Why a TODO function gave back None: most often, the whole def pasted inside the def that was already there."""
+    name = fn.__name__
+    if any(getattr(c, "co_name", None) == name for c in fn.__code__.co_consts):
+        return (f"{name}() returned None: did you paste a second def {name} inside it? "
+                f"Delete that second def line (and the docstring under it), then move the lines under it 4 spaces to the left")
+    return f"{name}() returned None: is its return line missing, or indented under an if?"
+
+
 def need_hunter_tools():
     from job_hunt import cache, hunter
     with scratch():
         try:
-            have = hunter.build_hunter().tools or []
+            agent = hunter.build_hunter()
+            have = (agent.tools or []) if agent is not None else []
         except NotImplementedError:
             have = []
     if not any(t is cache.read_posting for t in have):
@@ -506,7 +530,10 @@ def need_proof_checks():
             result = proof.verify(found, job.company, chain.now())
         except NotImplementedError:
             todo("this check needs TODO 7 (verify in job_hunt/proof.py) first")
-        if result.ok and not ground.ground(job, found).proven:
+        if result is None:
+            todo("this check needs TODO 7 (verify in job_hunt/proof.py) first")
+        grounded = ground.ground(job, found) if result.ok else None
+        if result.ok and (grounded is None or not grounded.proven):
             todo("this check needs TODO 8 (ground in job_hunt/ground.py) first")
 
 
@@ -709,7 +736,14 @@ def python_and_packages():
         try:
             versions[pkg] = importlib.metadata.version(pkg)
         except importlib.metadata.PackageNotFoundError:
-            raise AssertionError(f"{pkg} isn't installed. Activate .venv, then: uv pip install -r requirements.txt")
+            STOP.append(pkg)    # main() stops after this line: every other check would fail the same way
+            venv = ROOT / ".venv"
+            if venv.exists() and Path(sys.prefix).resolve() == venv.resolve():
+                raise AssertionError(f"{pkg} isn't installed in .venv yet. Run: uv pip install -r requirements.txt")
+            on = r".venv\Scripts\activate" if os.name == "nt" else "source .venv/bin/activate"
+            raise AssertionError(f"{pkg} isn't installed in this Python (Python {sys.version.split()[0]}), so the "
+                                 f"project's Python isn't on. Run {on} (your prompt then starts with ({ROOT.name})), "
+                                 f"or put uv run in front instead: uv run python check.py")
     assert versions["agno"] == AGNO_PIN, \
         f"agno {versions['agno']} is installed; this module is pinned to {AGNO_PIN}. Run: uv pip install -r requirements.txt"
     print(f"      Python {sys.version.split()[0]}, agno {versions['agno']}, anthropic {versions['anthropic']}")
@@ -719,11 +753,12 @@ def python_and_packages():
 def settings_and_samples_ready():
     from job_hunt import cache, profile, settings
     assert settings.SEARCH_MODE in {"cached", "live"}, "SEARCH_MODE in .env must be cached or live"
+    # One rule for USD_TO_PHP, with or without a .env: a missing or empty rate is a note, not a FAIL.
+    # Every check uses its own rate (CHECK_RATE), and python hunt.py stops and asks for yours before
+    # the Hunter runs, so nothing is paid for. Only a rate that is there but not a number fails.
     typed = os.getenv("USD_TO_PHP", "").strip()
     assert not typed or settings.USD_TO_PHP, \
         f"USD_TO_PHP={typed} in .env is not a number above 0. Paste the day's rate, for example USD_TO_PHP=56"
-    assert settings.USD_TO_PHP or not (ROOT / ".env").exists(), \
-        "USD_TO_PHP in .env is empty. Paste the day's rate the host shares, for example USD_TO_PHP=56"
     assert settings.INDEX_JSON.exists(), "postings/index.json is missing. Get the repo's postings/ folder back"
     index = cache.load_index()
     assert len(index) == 10, f"postings/index.json should list the 10 sample posts; it lists {len(index)}"
@@ -741,9 +776,11 @@ def settings_and_samples_ready():
     assert settings.CHAIN_MODE in {"cached", "live"}, "CHAIN_MODE in .env must be cached or live"
     for path in (settings.CHAIN_JSON, settings.EMPLOYERS_JSON, settings.CHAIN_CACHE):
         assert path.exists(), f"{path.relative_to(ROOT).as_posix()} is missing. Get it back from the repo"
-    rate = f"USD_TO_PHP={settings.USD_TO_PHP:g}" if settings.USD_TO_PHP else \
-        "USD_TO_PHP not set yet (python hunt.py asks for it)"
+    rate = f"USD_TO_PHP={settings.USD_TO_PHP:g}" if settings.USD_TO_PHP else "USD_TO_PHP not set yet"
     print(f"      setup ok, SEARCH_MODE={settings.SEARCH_MODE}, CHAIN_MODE={settings.CHAIN_MODE}, 10 sample posts, {rate}")
+    if not settings.USD_TO_PHP:
+        print(f"      that can wait: every check uses its own rate ({CHECK_RATE:g}). Before python hunt.py, "
+              "paste the host's rate after USD_TO_PHP= in .env")
 
 
 @offline(0)
@@ -758,11 +795,13 @@ def browser_ui_ready():
 
 @live(0)
 def anthropic_key_works():
-    assert (ROOT / ".env").exists(), "No .env yet. Run: copy .env.example .env   then paste your Anthropic key into it"
+    assert (ROOT / ".env").exists(), \
+        "No .env yet. Run: copy .env.example .env   then paste your Anthropic key into it (or run python check.py --offline)"
     from job_hunt import settings  # noqa: F401  (loads .env)
     key = os.getenv("ANTHROPIC_API_KEY", "")
     assert key and "your-key" not in key and key.startswith("sk-ant-"), \
-        "ANTHROPIC_API_KEY in .env is empty or still the placeholder"
+        "ANTHROPIC_API_KEY in .env is empty or still the placeholder. Paste your key from console.anthropic.com " \
+        "into .env, or run python check.py --offline"
     import anthropic
     try:
         anthropic.Anthropic().models.list(limit=1)  # free: lists models, no tokens
@@ -779,7 +818,7 @@ def todo1_web_search_tool():
     from job_hunt import hunter
     tool = hunter.WEB_SEARCH
     if not tool:
-        todo("TODO 1: write the WEB_SEARCH dict in job_hunt/hunter.py")
+        todo("TODO 1: write the WEB_SEARCH dict in job_hunt/hunter.py" + leftover("job_hunt/hunter.py", "WEB_SEARCH"))
     assert tool.get("type") == "web_search_20250305", 'type should be "web_search_20250305" (the basic version)'
     assert tool.get("name") == "web_search", 'name must be exactly "web_search"'
     assert tool.get("max_uses") == 5, '"max_uses": 5 caps what one hunt can cost'
@@ -797,7 +836,7 @@ def todo2_web_fetch_tool():
     from job_hunt import hunter
     tool = hunter.WEB_FETCH
     if not tool:
-        todo("TODO 2: write the WEB_FETCH dict in job_hunt/hunter.py")
+        todo("TODO 2: write the WEB_FETCH dict in job_hunt/hunter.py" + leftover("job_hunt/hunter.py", "WEB_FETCH"))
     assert tool.get("type") == "web_fetch_20250910", 'type should be "web_fetch_20250910" (the basic version)'
     assert tool.get("name") == "web_fetch", 'name must be exactly "web_fetch"'
     assert tool.get("max_uses") == 10, '"max_uses": 10 matches the 10 jobs the Hunter may save'
@@ -815,6 +854,7 @@ def todo3_hunter_tools():
             agent = hunter.build_hunter()
         except NotImplementedError:
             todo("TODO 3: give the Hunter its tools in build_hunter() (job_hunt/hunter.py)")
+    assert agent is not None, returned_none(hunter.build_hunter)
     assert isinstance(agent, Agent), "build_hunter() should return an Agent"
     have = agent.tools or []
     if not any(t is cache.search_jobs for t in have) or not any(t is cache.read_posting for t in have):
@@ -913,7 +953,8 @@ def todo4_save_job_strict():
     from job_hunt import tools
     from job_hunt.jobs import GROUNDED_FIELDS
     if not tools.SAVE_JOB_SCHEMA or tools.save_job is None:
-        todo("TODO 4: write SAVE_JOB_SCHEMA and the save_job Function in job_hunt/tools.py")
+        todo("TODO 4: write SAVE_JOB_SCHEMA and the save_job Function in job_hunt/tools.py"
+             + leftover("job_hunt/tools.py", "SAVE_JOB_SCHEMA", "save_job"))
     schema = tools.SAVE_JOB_SCHEMA
     if "evidence" not in schema.get("properties", {}):
         todo('TODO 4: add the nested "evidence" object to SAVE_JOB_SCHEMA, and "evidence" to required')
@@ -1038,7 +1079,9 @@ def todo5_deal_breakers():
     from job_hunt.profile import Wants
     _, wants = sample()
     with scratch():
-        if not score.deal_breakers(job_of(7), wants):
+        closed = score.deal_breakers(job_of(7), wants)
+        assert closed is not None, returned_none(score.deal_breakers)
+        if not closed:
             todo("TODO 5: write the six rules of deal_breakers in job_hunt/score.py")
         for c in posting_cases():
             want = [c["expect"]["reason"]] if c["expect"]["status"] == "dropped" else []
@@ -1073,6 +1116,7 @@ def todo6_fit_score():
 
     with scratch():
         scored = score.fit_score(job_of(1), resume, wants)
+        assert scored is not None, returned_none(score.fit_score)
         if not isinstance(scored, tuple) or not scored[0]:
             todo("TODO 6: write fit_score in job_hunt/score.py; it returns (score, reasons)")
         for c in posting_cases():
@@ -1561,6 +1605,7 @@ def todo7_verify_three_checks():
             good = proof.verify(sample_proof(1), job.company, now)
         except NotImplementedError:
             todo("TODO 7: write the three checks of verify() in job_hunt/proof.py")
+        assert good is not None, returned_none(proof.verify)
         assert good.ok and good.check == 0, \
             f"the sample proof should pass all three checks; check {good.check} said: {good.reason}"
         assert proof.verify(sample_proof(1), "bituin  LABS", now).ok, "use addresses_for(company): it ignores capitals and spacing"
@@ -1622,6 +1667,8 @@ def a_proof_must_say_fit_for_the_pinned_profile():
             alone = proof.verify(other, "Bituin Labs", now)
         except NotImplementedError:
             todo("this check needs TODO 7 (verify in job_hunt/proof.py) first")
+        if alone is None:
+            todo("this check needs TODO 7 (verify in job_hunt/proof.py) first")
         assert chain.accepts(other.calldata).accepted and alone.ok, "the three checks alone pass for this proof"
         result = proof.check(other, "Bituin Labs", now)
         assert not result.ok and proof.badge(result) != "PROVEN" and "profile" in result.reason, \
@@ -1659,6 +1706,7 @@ def todo8_ground_every_field():
 
     with scratch():
         first = ground.ground(job_of(1), proven(1))
+        assert first is not None, returned_none(ground.ground)
         if not first.proven and not first.unproven:
             todo("TODO 8: write the loop of ground() in job_hunt/ground.py")
         for n, names in PROVEN_FIELDS.items():
@@ -2365,6 +2413,9 @@ def main(argv: list[str]) -> int:
         for p, fn in OFFLINE:
             if p == phase:
                 results.setdefault(phase, []).append(run(fn))
+                if STOP:  # no agno (or another package): every check after this would fail the same way
+                    print(f"\nStopped here: every other check needs {STOP[0]}. Fix the line above, then run the check again.")
+                    return 1
         wants_live = not no_live and (phase == 0 or phase in asked)
         if wants_live and any(p == phase for p, _ in LIVE):
             if all_pass_so_far():
