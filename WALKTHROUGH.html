@@ -505,7 +505,7 @@ Next: finish Phase 1 (the first TODO or FAIL above), then python check.py 1</pre
   </div>
 
   <h3 class="phase">Good to know: the proofs</h3>
-  <p class="phase-intro">The host has already made a zero-knowledge Proof of Fit for each sample job with EZKL, and shipped them in <code>proofs/</code>. The community verifier and a posting registry are Prismo's contracts for Prismochain Glassnet, Prismo's public test network; Glassnet runs the verifier's code on each proof. You never install EZKL or hold a key: your code asks the chain with free, read-only calls. With <code>CHAIN_MODE=cached</code> it replays the answers Glassnet gave for the sample proofs, saved in <code>chain_cache/</code>, so every laptop sees the same badges. Step 4 of every hunt prints which route its answers came from.</p>
+  <p class="phase-intro">The host has already made a zero-knowledge Proof of Fit for each sample job with EZKL, and shipped them in <code>proofs/</code>. The community verifier and a posting registry are Prismo's contracts on Prismochain Glassnet, Prismo's public test network, where the host deployed them on Nov 30; Glassnet runs the verifier's code on each proof. You never install EZKL or hold a key: your code asks the chain with free, read-only calls. With <code>CHAIN_MODE=cached</code> it replays the answers Glassnet gave for the sample proofs, saved in <code>chain_cache/</code>, so every laptop sees the same badges. Step 4 of every hunt prints which route its answers came from.</p>
 
   <div class="finish">
     <h3>Laptop set up</h3>
@@ -814,12 +814,12 @@ Offline checks pass. Drop --offline for the live check: python check.py 2</pre><
     return Grounded(proven, unproven)</code></pre></div>
         <p>Keep the line above it, <code>proven, unproven = [], []</code>. <code>matches()</code> is written for you: the title against the registered title hash, setup, open to PH and shift against the proven facts, and pay through the same <code>monthly_php</code> the facts were made with. So a misread pay can never push a job up your list.</p>
         <div class="code" data-lang="PowerShell"><pre><code>python check.py 3 --offline</code></pre></div>
-        <div class="out"><p class="out-head">Output, the Phase 3 part (printed when this guide was made)</p><pre>Phase 3
+        <div class="out"><p class="out-head">Output, the Phase 3 part (printed on Nov 30, after the contracts were deployed)</p><pre>Phase 3
   PASS  honesty gate catches three bad drafts
   PASS  tailor has a schema and no tools
   PASS  tailor retries once then saves
   PASS  cases file is complete
-      recorded 2026-11-30T02:04:22Z through an eth_call override (contracts not deployed yet): 9 verifier answers, 16 registry answers
+      recorded 2026-11-30T04:43:39Z through the deployed contracts: 9 verifier answers, 16 registry answers
   PASS  recorded answers cover the sample proofs
   PASS  strict decoder refuses a decoy
   PASS  no answer is not checked never rejected
@@ -838,7 +838,7 @@ Offline checks pass. Drop --offline for the live check: python check.py 2</pre><
 Offline checks pass. Drop --offline for the live check: python check.py 3</pre></div>
         <p>The <code>recorded</code> line says how the saved answers were made. When the host records them again, it changes; the PASS lines don't.</p>
         <div class="code" data-lang="PowerShell"><pre><code>python check.py 3</code></pre></div>
-        <p>Three live checks. <code>one sample proof asked on prismo glassnet</code> makes one free, read-only call and reports what came back: accepted, or that it could not be checked on chain yet and cached mode is what the session uses. Then all 12 cases with Claude as the Hunter, then two tailoring runs. With the scripted Hunter the 12 lines read like this; Claude may word a skill differently, so a score can move a little, but every keep, drop, rank and badge must match:</p>
+        <p>Three live checks. <code>one sample proof asked on prismo glassnet</code> makes one free, read-only call to the deployed verifier and reports what came back: <code>accepted</code>, or <code>not checked</code> with the reason when Glassnet doesn't answer in time. Only a rejection fails it. Then all 12 cases with Claude as the Hunter, then two tailoring runs. With the scripted Hunter the 12 lines read like this; Claude may word a skill differently, so a score can move a little, but every keep, drop, rank and badge must match:</p>
         <div class="out"><p class="out-head">Output, the 12 cases (scripted Hunter)</p><pre>      PASS #1  Happy path                         kept, rank 1, score 86, PROVEN
       PASS #2  Night shift                        dropped: night shift
       PASS #3  Location                           dropped: not open to PH
@@ -865,32 +865,32 @@ Offline checks pass. Drop --offline for the live check: python check.py 3</pre><
       <div class="step-body">
         <div class="step-head"><span class="step-id">R1</span><h4 class="step-title">The full run</h4><span class="where">hunt.py</span></div>
         <div class="code" data-lang="PowerShell"><pre><code>python hunt.py</code></pre></div>
-        <div class="out"><p class="out-head">Output (scripted Hunter in Claude's place, printed when this guide was made)</p><pre>1. Hunter searches and reads job posts (cached)
+        <div class="out"><p class="out-head">Output (scripted Hunter in Claude's place, printed on Nov 30, after the contracts were deployed)</p><pre>1. Hunter searches and reads job posts (cached)
    -&gt; search_jobs("junior AI engineer remote Philippines")
    -&gt; read_posting x 10, save_job x 10 (every field with its quote)
 2. Gate: 10 saved, 1 duplicate merged, 9 to score
 3. Score (code): 3 kept, 6 dropped
 4. Proof (code): 3 proofs checked with recorded answers from Prismo Glassnet
-   recorded Nov 30 10:04 AM Manila time; the contracts are not deployed yet, so who registered and when are simulated
+   recorded Nov 30 12:43 PM Manila time
 
 Top matches for: Junior AI Engineer | Remote, PH OK | PHP 60,000+/mo | no night shift
  1. 86  Junior AI Engineer, Bituin Labs    Remote  PHP 80,000-100,000/mo
-        PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 9:04 AM: title, pay, setup, shift, PH OK
+        PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
         ! a repost on www.trabaho-board.example.com says PHP 120,000/mo; the employer's own page says otherwise
         ! the copy on www.trabaho-board.example.com is UNVERIFIED ORIGIN: it was registered by TrabahoBoard, not by Bituin Labs
         + Python, LLM apps, RAG on your resume   - wants 2 yrs, you list 1
  2. 64  AI Support Engineer, Daloy Health  Remote  pay not listed (check this)
-        PROVEN  registered by Daloy Health (0xdc20…5686), confirmed Nov 30 2:24 AM: title, setup, shift, PH OK
+        PROVEN  registered by Daloy Health (0xdc20…5686), confirmed Nov 30 12:43 PM: title, setup, shift, PH OK
         + Python, SQL, REST APIs on your resume   - wants 3 yrs, you list 1
  3. 58  Prompt Engineer, Alon Digital      Remote  PHP 65,000/mo
-        PROVEN  registered by Alon Digital (0x00dd…2770), confirmed Nov 30 2:26 AM: title, pay, setup
+        PROVEN  registered by Alon Digital (0x00dd…2770), confirmed Nov 30 12:43 PM: title, pay, setup
         ! posting text tried to give the agent instructions (ignored)
         ? not stated on the page: open to PH, shift (check this)
         + Prompt engineering on your resume
 
 Dropped 6: night shift (1), not open to PH (1), below your pay floor (1),
            USD pay below floor (1), closed (1), red flag: training fee (1)</pre></div>
-        <p>With Claude as the Hunter, it picks its own search words, but the steps, keeps, drops and badges are the same. The second line of step 4 says where the chain answers came from; read it every time.</p>
+        <p>With Claude as the Hunter, it picks its own search words, but the steps, keeps, drops and badges are the same. The first line of step 4 says where the chain answers came from (recorded or live), and the second when they were recorded; read them every time.</p>
         <p class="check">✓ <span><code>4. Proof (code): 3 proofs checked with recorded answers from Prismo Glassnet</code>, and three jobs marked <code>PROVEN</code>, Bituin Labs first.</span></p>
       </div>
     </article>
@@ -918,17 +918,20 @@ Saved: out/bituin-labs-junior-ai-engineer.md</pre></div>
         <div class="code" data-lang="PowerShell"><pre><code>python hunt.py --verify proofs\bituin-labs-junior-ai-engineer.json
 python hunt.py --verify proofs\planted\repost-by-the-job-board.json
 python hunt.py --share 1</code></pre></div>
-        <div class="out"><p class="out-head">Output of the first two (printed when this guide was made)</p><pre>Checking proofs/bituin-labs-junior-ai-engineer.json with recorded answers from Prismo Glassnet
+        <div class="out"><p class="out-head">Output of the first two (printed on Nov 30, after the contracts were deployed)</p><pre>Checking proofs/bituin-labs-junior-ai-engineer.json with recorded answers from Prismo Glassnet
    job     Junior AI Engineer, Bituin Labs, from your last hunt
    link    https://careers.bituin-labs.example.com/jobs/junior-ai-engineer
    proves  open; open to PH: Yes; setup: Remote; shift: Day; pay up to PHP 100,000 a month; passes the hidden profile's deal-breakers
-PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 9:04 AM: title, pay, setup, shift, PH OK
+PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
 Accepted on Prismo, registered by the employer, and fresh.
+! the copy on www.trabaho-board.example.com is UNVERIFIED ORIGIN: it was registered by TrabahoBoard, not by Bituin Labs
+(recorded Nov 30 12:43 PM Manila time)
 
 Checking proofs/planted/repost-by-the-job-board.json with recorded answers from Prismo Glassnet
    ...
    proves  open; open to PH: Yes; setup: Remote; shift: Unclear; pay up to PHP 120,000 a month; passes the hidden profile's deal-breakers
-UNVERIFIED ORIGIN  No address of Bituin Labs registered these facts for this posting.</pre></div>
+UNVERIFIED ORIGIN  No address of Bituin Labs registered these facts for this posting.
+(recorded Nov 30 12:43 PM Manila time)</pre></div>
         <p>The proof makes six facts public and keeps the profile hidden: the pay floor, which setups are accepted, whether night shift is a deal-breaker. <code>--share 1</code> writes the job, its quotes and its proof to <code>out/</code>; whoever gets the file runs <code>--verify</code> and their own agent does every check again.</p>
         <p class="check">✓ <span>The sample proof is <code>PROVEN</code>; the job board's proof is <code>UNVERIFIED ORIGIN</code>. <code>proofs\planted\keep-0-night-shift.json</code> is <code>REJECTED</code>: an honest proof that the night-shift post does <i>not</i> fit is no Proof of Fit.</span></p>
       </div>
@@ -993,7 +996,7 @@ copy solutions\ground.py job_hunt\ground.py   # Phase 3: TODO 8</code></pre></di
       <tr><td><code>REFUSED: not read this run</code> in a hunt</td><td>The Hunter tried to save a job it never read. That's the read-before-save lock working.</td></tr>
       <tr><td><code>NOT CHECKED</code> with <code>There is no recorded answer for …</code></td><td>Cached mode only has answers for the repo's proofs. Did you edit one? Get <code>proofs\</code> back (<code>git checkout proofs</code>), or ask the chain with <code>CHAIN_MODE=live</code>.</td></tr>
       <tr><td><code>REJECTED</code> on a sample job, or <code>The proof file is damaged or was edited</code></td><td><code>proofs\</code> was changed. <code>git checkout proofs</code> brings it back.</td></tr>
-      <tr><td><code>The contracts are not deployed on Prismo yet (chain.json has no addresses)</code></td><td><code>CHAIN_MODE=live</code> needs contract addresses in <code>chain.json</code>. Set <code>CHAIN_MODE=cached</code> to use the recorded answers.</td></tr>
+      <tr><td><code>The contracts are not deployed on Prismo yet (chain.json has no addresses)</code></td><td>Your <code>chain.json</code> has lost the contract addresses. Get it back with <code>git checkout chain.json</code>, or set <code>CHAIN_MODE=cached</code> to use the recorded answers.</td></tr>
       <tr><td><code>Can't reach Prismo at …</code> or <code>Prismo did not answer within 30 seconds</code></td><td>Check your internet connection, or set <code>CHAIN_MODE=cached</code>.</td></tr>
       <tr><td><code>UNVERIFIED ORIGIN</code> on a job</td><td>No address listed for that company in <code>employers.json</code> registered these facts. Add an address only after checking it is the employer's.</td></tr>
       <tr><td><code>STALE</code></td><td>The employer last confirmed the record more than 72 hours ago. Ask them to confirm it again.</td></tr>
@@ -1011,7 +1014,7 @@ copy solutions\ground.py job_hunt\ground.py   # Phase 3: TODO 8</code></pre></di
 </main>
 
 <footer class="wrap">
-  Agent Builders PH · Episode 4 · Outputs on this page come from offline runs with Python 3.12.3, agno 3.1.3, anthropic 1.14.0, pydantic 2.14.2 and httpx 0.28.1, using the scripted Hunter that <code>check.py</code> uses and the recorded Glassnet answers in <code>chain_cache/</code>. The full module is <code>MODULE.md</code> in this repo.
+  Agent Builders PH · Episode 4 · Outputs on this page come from offline runs with Python 3.12.3, agno 3.1.3, anthropic 1.14.0, pydantic 2.14.2 and httpx 0.28.1, using the scripted Hunter that <code>check.py</code> uses and the answers recorded from the deployed Glassnet contracts in <code>chain_cache/</code> (Nov 30). The full module is <code>MODULE.md</code> in this repo.
 </footer>
 
 <script>
@@ -1267,7 +1270,7 @@ copy solutions\ground.py job_hunt\ground.py   # Phase 3: TODO 8</code></pre></di
     g_code: { kind: "Family", title: "Your code", one: "Every fixed step, in plain Python: the locks behind save_job, the deal-breakers and score, the proof checks, and the honesty gate.", file: "hunt.py, job_hunt/", when: "Phases 0 to 3" },
     g_agent: { kind: "Family", title: "The two agents", one: "Two Claude agents with one job each. The Hunter searches, reads and saves. The Tailor rewrites bullets. Neither decides what fits you.", file: "hunter.py, tailor.py", when: "Phase 1; the Tailor is finished" },
     g_cloud: { kind: "Family", title: "Claude's cloud", one: "Claude runs both agents. In live mode it also runs web search and web fetch on Anthropic's servers, and reads real job pages.", file: "Claude API", when: "Phase 1, then Go live" },
-    g_chain: { kind: "Family", title: "Prismo chain", one: "Prismo's two contracts for Prismochain Glassnet, its public test network: the EZKL verifier and a posting registry. Glassnet runs the verifier's code on each proof, and step 4 says which route the answers took. Reading is free: no key, no wallet.", file: "chain.json, chain_cache/", when: "Phase 3" },
+    g_chain: { kind: "Family", title: "Prismo chain", one: "Prismo's two contracts for Prismochain Glassnet, its public test network: the EZKL verifier and a posting registry. Glassnet runs the verifier's code on each proof, and step 4 says whether the answers are recorded or live. Reading is free: no key, no wallet.", file: "chain.json, chain_cache/", when: "Phase 3" },
     g_files: { kind: "Family", title: "Your files", one: "Everything lives in plain files in your folder. There's no database.", file: "me/, data/, proofs/, out/", when: "Phases 0 to 3" },
     g_host: { kind: "Family", title: "The host's prover", one: "The host made the proofs with EZKL before the session. You never install EZKL or hold a key: you only check what it made.", file: "prover/ (host only)", when: "Before the session" },
     overview: { kind: "Start here", title: "Claude reads, code decides, a proof confirms", one: "<b>The Hunter</b> finds and quotes postings. <b>Your code</b> decides what fits you. A <b>Proof of Fit</b>, checked on Prismo's chain, is the only thing that can call a job proven.", hint: "Point at any part to learn more." },

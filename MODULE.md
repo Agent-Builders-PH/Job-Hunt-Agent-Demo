@@ -21,15 +21,15 @@ and get back a ranked shortlist, built from your own resume and wants, with a pr
 ```
 Top matches for: Junior AI Engineer | Remote, PH OK | PHP 60,000+/mo | no night shift
  1. 86  Junior AI Engineer, Bituin Labs    Remote  PHP 80,000-100,000/mo
-        PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 9:04 AM: title, pay, setup, shift, PH OK
+        PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
         ! a repost on www.trabaho-board.example.com says PHP 120,000/mo; the employer's own page says otherwise
         ! the copy on www.trabaho-board.example.com is UNVERIFIED ORIGIN: it was registered by TrabahoBoard, not by Bituin Labs
         + Python, LLM apps, RAG on your resume   - wants 2 yrs, you list 1
  2. 64  AI Support Engineer, Daloy Health  Remote  pay not listed (check this)
-        PROVEN  registered by Daloy Health (0xdc20…5686), confirmed Nov 30 9:06 AM: title, setup, shift, PH OK
+        PROVEN  registered by Daloy Health (0xdc20…5686), confirmed Nov 30 12:43 PM: title, setup, shift, PH OK
         + Python, SQL, REST APIs on your resume   - wants 3 yrs, you list 1
  3. 58  Prompt Engineer, Alon Digital      Remote  PHP 65,000/mo
-        PROVEN  registered by Alon Digital (0x00dd…2770), confirmed Nov 30 9:08 AM: title, pay, setup
+        PROVEN  registered by Alon Digital (0x00dd…2770), confirmed Nov 30 12:43 PM: title, pay, setup
         ! posting text tried to give the agent instructions (ignored)
         ? not stated on the page: open to PH, shift (check this)
         + Prompt engineering on your resume
@@ -364,10 +364,10 @@ A chain call has three possible answers, and the code never mixes them up:
 |---|---|---|
 | Installs | Nothing new: `httpx` is already in `requirements.txt` | EZKL 23.0.5, in its own environment in `prover/` (Linux, macOS or WSL) |
 | Keys | None | The proving key, the hidden profile and its salt, a test key per sample employer, and a funded Glassnet key |
-| On the chain | Free read-only calls (`eth_call`): nothing is stored, signed or paid | Deploys the verifier and the registry, then registers and confirms each sample posting |
+| On the chain | Free read-only calls (`eth_call`): nothing is stored, signed or paid | Deployed the verifier and the registry, registered each sample posting, and confirms each one again before the session |
 | In the session | Verify | Prove, register, confirm, and record the chain's answers |
 
-**Cached and live.** With `CHAIN_MODE=cached` (the default), your agent replays the answers Glassnet gave when the host recorded the samples, saved in `chain_cache/glassnet.json`. Every laptop sees the same badges, and the session never waits on the network. A recording is a snapshot: a record that was fresh when it was recorded stays fresh. With `CHAIN_MODE=live`, `chain.py` asks Glassnet itself, with plain JSON-RPC over httpx.
+**Cached and live.** With `CHAIN_MODE=cached` (the default), your agent replays the answers Glassnet gave when the host recorded the samples, saved in `chain_cache/glassnet.json`. Every laptop sees the same badges, and the session never waits on the network. A recording is a snapshot: a record that was fresh when it was recorded stays fresh. With `CHAIN_MODE=live`, `chain.py` asks Glassnet itself, with plain JSON-RPC over httpx, and judges freshness by the clock: a record its employer hasn't confirmed in the last 72 hours shows STALE.
 
 ### Try it: ask about one proof
 
@@ -394,12 +394,12 @@ $env:CHAIN_MODE="live"; python -m job_hunt.chain proofs/bituin-labs-junior-ai-en
   facts               [1, 1, 0, 0, 1, 100000]
   profile commitment  0x2712b0b4f74d4c184148e41dae65c4d367b223b531dc80c2fe231645168dffc4
   keep                1
-the verifier says: not checked (The contracts are not deployed on Prismo yet (chain.json has no addresses). Set CHAIN_MODE=cached in .env to use the recorded answers.)
+the verifier says: accepted
 ```
 
-That's "not checked" doing its job: with no contract address to call, nothing was asked, so nothing is claimed. Once the host deploys the contracts and `chain.json` has their addresses, the last line says `the verifier says: accepted`.
+That answer came from the verifier contract on Glassnet itself. Nothing was stored, signed or paid. If Glassnet doesn't answer in time, the last line says `not checked` and gives the reason: no answer is never a yes or a no.
 
-> **Until the contracts are deployed,** the recorded answers came from Glassnet running the real contract code through a *state override* (an `eth_call` that says "for this one call, pretend this address holds this code"). The verifier's answers are real; who registered each posting, and when, are simulated. The shortlist says so on its proof line.
+> **The contracts are deployed.** The host deployed the verifier and the registry on Glassnet on Nov 30, 2026, and each sample employer registered its own posting with its own key. Their addresses are in `chain.json`. Look them up on the explorer: the [verifier](https://explorer.glassnet.prismo.network/address/0x0733bb21a1e6b8a6580e132902b9ff8f9c3290dd) and the [registry](https://explorer.glassnet.prismo.network/address/0x2f6195b73a3d56e114b0a7ac6fb02b328f19f53b). The recorded answers in `chain_cache/glassnet.json` came from plain read-only calls to those two contracts, so who registered each posting, and when, are real.
 
 ---
 
@@ -836,7 +836,7 @@ Phase 3
   PASS  tailor has a schema and no tools
   PASS  tailor retries once then saves
   PASS  cases file is complete
-      recorded 2026-11-30T02:04:22Z through an eth_call override (contracts not deployed yet): 9 verifier answers, 16 registry answers
+      recorded 2026-11-30T04:43:39Z through the deployed contracts: 9 verifier answers, 16 registry answers
   PASS  recorded answers cover the sample proofs
   PASS  strict decoder refuses a decoy
   PASS  no answer is not checked never rejected
@@ -852,8 +852,7 @@ Phase 3
   PASS  cases 11 and 12 the two tampered proofs
   PASS  share and verify run every check again
   ...   one sample proof asked on prismo glassnet (live)
-      not checked on chain: the contracts are not deployed yet (chain.json has no addresses).
-      Glassnet itself answered (chain id 101001000). Cached mode is what the session uses until the host deploys them.
+      accepted: the verifier contract on Prismochain Glassnet accepts the Bituin Labs sample proof
   PASS  one sample proof asked on prismo glassnet
   ...   all twelve cases pass (live)
       PASS #1  Happy path                         kept, rank 1, score 86, PROVEN
@@ -878,7 +877,7 @@ Phase 3
 All 12 cases pass. Try it: python hunt.py   then   python hunt.py --tailor 1   then   python app.py
 ```
 
-The Glassnet check is one free, read-only call to the real chain. Once the host deploys the contracts, it says `accepted` instead. A Tailor may need a second draft. **Passes when:** `12 of 12 cases pass`, and both tailored files pass the honesty gate.
+The Glassnet check is one free, read-only call to the deployed verifier. If Glassnet doesn't answer in time, it says `not checked` with the reason and still passes; only a rejection fails it. A Tailor may need a second draft. **Passes when:** `12 of 12 cases pass`, and both tailored files pass the honesty gate.
 
 ### The 12 cases (`cases.json`)
 
@@ -917,19 +916,19 @@ Each hunt prints the pipeline as it goes:
 2. Gate: 10 saved, 1 duplicate merged, 9 to score
 3. Score (code): 3 kept, 6 dropped
 4. Proof (code): 3 proofs checked with recorded answers from Prismo Glassnet
-   recorded Nov 30 10:04 AM Manila time; the contracts are not deployed yet, so who registered and when are simulated
+   recorded Nov 30 12:43 PM Manila time
 
 Top matches for: Junior AI Engineer | Remote, PH OK | PHP 60,000+/mo | no night shift
  1. 86  Junior AI Engineer, Bituin Labs    Remote  PHP 80,000-100,000/mo
-        PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 9:04 AM: title, pay, setup, shift, PH OK
+        PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
         ! a repost on www.trabaho-board.example.com says PHP 120,000/mo; the employer's own page says otherwise
         ! the copy on www.trabaho-board.example.com is UNVERIFIED ORIGIN: it was registered by TrabahoBoard, not by Bituin Labs
         + Python, LLM apps, RAG on your resume   - wants 2 yrs, you list 1
  2. 64  AI Support Engineer, Daloy Health  Remote  pay not listed (check this)
-        PROVEN  registered by Daloy Health (0xdc20…5686), confirmed Nov 30 9:06 AM: title, setup, shift, PH OK
+        PROVEN  registered by Daloy Health (0xdc20…5686), confirmed Nov 30 12:43 PM: title, setup, shift, PH OK
         + Python, SQL, REST APIs on your resume   - wants 3 yrs, you list 1
  3. 58  Prompt Engineer, Alon Digital      Remote  PHP 65,000/mo
-        PROVEN  registered by Alon Digital (0x00dd…2770), confirmed Nov 30 9:08 AM: title, pay, setup
+        PROVEN  registered by Alon Digital (0x00dd…2770), confirmed Nov 30 12:43 PM: title, pay, setup
         ! posting text tried to give the agent instructions (ignored)
         ? not stated on the page: open to PH, shift (check this)
         + Prompt engineering on your resume
@@ -938,7 +937,7 @@ Dropped 6: night shift (1), not open to PH (1), below your pay floor (1),
            USD pay below floor (1), closed (1), red flag: training fee (1)
 ```
 
-Claude decides how many searches it makes, so your first lines may differ. The times are when the host recorded the chain's answers, in Manila time.
+Claude decides how many searches it makes, so your first lines may differ. The `recorded` time is when the host recorded the chain's answers. Each `confirmed` time is when that employer last confirmed its record on Glassnet. Both are in Manila time.
 
 - **The badge line** says who registered the posting (by the name `employers.json` gives that address), when the employer last confirmed it, and which fields the proof backs up.
 - **The repost** on TrabahoBoard said PHP 120,000. It lost twice: the employer's own page is the one shown, and the job board's address is not Bituin Labs'.
@@ -957,10 +956,10 @@ Checking out/share-bituin-labs-junior-ai-engineer.json with recorded answers fro
    job     Junior AI Engineer, Bituin Labs, shared with its proof
    link    https://careers.bituin-labs.example.com/jobs/junior-ai-engineer
    proves  open; open to PH: Yes; setup: Remote; shift: Day; pay up to PHP 100,000 a month; passes the hidden profile's deal-breakers
-PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 9:04 AM: title, pay, setup, shift, PH OK
+PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
 Accepted on Prismo, registered by the employer, and fresh.
 ! the copy on www.trabaho-board.example.com is UNVERIFIED ORIGIN: it was registered by TrabahoBoard, not by Bituin Labs
-(recorded Nov 30 10:04 AM Manila time; the contracts are not deployed yet, so who registered and when are simulated)
+(recorded Nov 30 12:43 PM Manila time)
 ```
 
 **Now edit a proof.** Open `proofs/bituin-labs-junior-ai-engineer.json` and search for `186a0`: that's 100,000 in hex, the proven pay, and it appears once, inside `calldata`. Change the `1` to a `2` (`286a0`, which is 165,536), save, and check it:
@@ -975,7 +974,7 @@ Checking proofs/bituin-labs-junior-ai-engineer.json with recorded answers from P
    link    https://careers.bituin-labs.example.com/jobs/junior-ai-engineer
    proves  open; open to PH: Yes; setup: Remote; shift: Day; pay up to PHP 165,536 a month; passes the hidden profile's deal-breakers
 REJECTED  The verifier contract on Prismo rejects this proof: edited or forged.
-(recorded Nov 30 10:04 AM Manila time; the contracts are not deployed yet, so who registered and when are simulated)
+(recorded Nov 30 12:43 PM Manila time)
 ```
 
 The file now *claims* a higher pay, and the verifier refuses it. Run `python hunt.py` again and the job is gone: `removed, REJECTED: Junior AI Engineer, Bituin Labs.` Other edits teach other things:
@@ -985,7 +984,7 @@ The file now *claims* a higher pay, and the verifier refuses it. Run `python hun
 | A number in `readable` | Nothing: still PROVEN | `readable` is a label; only `calldata` is the proof |
 | `186a0` to `286a0` in `calldata` | REJECTED, in cached and live mode | The verifier refuses it; that answer is recorded |
 | The last character of `calldata` | REJECTED: `The proof file is damaged or was edited` | The strict decoder refuses bytes that aren't laid out exactly as the prover writes them, before any chain call |
-| Any other character of `calldata` | NOT CHECKED: `There is no recorded answer for this exact proof` | Cached mode can't know. With `CHAIN_MODE=live` and the contracts deployed, the verifier rejects it |
+| Any other character of `calldata` | NOT CHECKED: `There is no recorded answer for this exact proof` | Cached mode can't know. With `CHAIN_MODE=live`, the verifier on Glassnet rejects it: REJECTED |
 
 Put the file back afterwards: change it back, or `git checkout proofs/`.
 
@@ -1122,7 +1121,7 @@ macOS or Linux: `cp solutions/hunter.py job_hunt/hunter.py`, and so on.
 | `a post that lists no skills divides by zero` | TODO 6 divides by `len(job.skills)` when it's 0 | `... if job.skills else 0.0` |
 | `me/wants.json is missing ...` / `is not valid JSON (line n)` | A key is missing, or a comma is | Compare with `me/sample/wants.json` |
 | `NOT CHECKED  There is no recorded answer for this exact proof` | The proof file is new, or was edited | `git checkout proofs/`, or ask live: `CHAIN_MODE=live` |
-| `NOT CHECKED  The contracts are not deployed on Prismo yet` | `CHAIN_MODE=live`, but `chain.json` has no contract addresses yet | Use `CHAIN_MODE=cached` until the host deploys them |
+| `NOT CHECKED  The contracts are not deployed on Prismo yet` | `CHAIN_MODE=live`, but your `chain.json` has lost the contract addresses | Get the repo's `chain.json` back (`git checkout chain.json`), or use `CHAIN_MODE=cached` |
 | `Prismo did not answer within 30 seconds` | A slow node or slow Wi-Fi | Run it again, or set `CHAIN_MODE=cached` |
 | `Can't reach Prismo at ... (ConnectError)` | No internet, or a wrong `GLASSNET_RPC_URL` | Check your connection and `.env` |
 | `GLASSNET_RPC_URL in .env does not lead to Prismochain Glassnet` | The RPC address is another chain's | Copy the line from `.env.example` |
@@ -1151,7 +1150,7 @@ macOS or Linux: `cp solutions/hunter.py job_hunt/hunter.py`, and so on.
 
 **Stretch goals**
 
-- **Read the chain yourself.** Once the host has deployed, run your hunt with `CHAIN_MODE=live`, and look up the verifier and the registry on the Glassnet explorer (`https://explorer.glassnet.prismo.network`). Find one sample posting's registration.
+- **Read the chain yourself.** Run your hunt with `CHAIN_MODE=live`, and look up the [verifier](https://explorer.glassnet.prismo.network/address/0x0733bb21a1e6b8a6580e132902b9ff8f9c3290dd) and the [registry](https://explorer.glassnet.prismo.network/address/0x2f6195b73a3d56e114b0a7ac6fb02b328f19f53b) on the Glassnet explorer. Find one sample posting's registration.
 - **Guess the hidden profile.** The proof hides the pay floor, but every proof shows its facts and its keep bit. From the sample proofs in `proofs/` and `proofs/planted/` (`python -m job_hunt.chain <file>` prints each), what can you say about the profile? How many proofs would pin the floor down?
 - **Prove a rule of your own** (advanced; Linux, macOS or WSL). The host's prover isn't in this repo, but EZKL is open source: install `ezkl==23.0.5`, turn a one-line rule of your own (say, pay at or above a floor) into a circuit, and make a proof. Then explain why this app would still call a proof about your own profile REJECTED: it accepts only the profile pinned in `chain.json`.
 - **Stricter freshness.** Change `MAX_PROOF_AGE` to 24 hours and run with `CHAIN_MODE=live`. Which samples go STALE, and what would an employer have to do every day?
