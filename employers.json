@@ -1,0 +1,29 @@
+{
+  "how_to_read": "Company name -> the chain addresses that company registers its job postings from. A proof counts as the employer's own only when one of these addresses registered the same facts (check 2 in job_hunt/proof.py). To add an employer you trust: copy an entry, put in the address the employer publishes, and write in \"checked\" how you confirmed the address is theirs.",
+  "employers": {
+    "Bituin Labs": {
+      "addresses": [
+        "0x7B6A7678dcf38B454C342C36e6A3fF00a9825491"
+      ],
+      "checked": "Sample company (fictional). The session host holds this Glassnet test address."
+    },
+    "Daloy Health": {
+      "addresses": [
+        "0xdc20281d6920cd3894C18273ea1F8175f12E5686"
+      ],
+      "checked": "Sample company (fictional). The session host holds this Glassnet test address."
+    },
+    "Alon Digital": {
+      "addresses": [
+        "0x00ddD7D548E1c3151B82A1fc82466d4A16fe2770"
+      ],
+      "checked": "Sample company (fictional). The session host holds this Glassnet test address."
+    },
+    "TrabahoBoard": {
+      "addresses": [
+        "0x1045ADd4d61133842bBEcd73c86fC559c2825C45"
+      ],
+      "checked": "Sample job board (fictional). It reposts other companies' jobs, so its address is never counted as theirs."
+    }
+  }
+}

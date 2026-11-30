@@ -1,0 +1,458 @@
+[
+  {
+    "id": 1,
+    "file": "01-bituin-labs.txt",
+    "url": "https://careers.bituin-labs.example.com/jobs/junior-ai-engineer",
+    "tests": "Happy path",
+    "saved": {
+      "url": "https://careers.bituin-labs.example.com/jobs/junior-ai-engineer",
+      "title": "Junior AI Engineer",
+      "company": "Bituin Labs",
+      "setup": "Remote",
+      "open_to_ph": "Yes",
+      "shift": "Day",
+      "pay_listed": true,
+      "pay_min": 80000,
+      "pay_max": 100000,
+      "pay_currency": "PHP",
+      "pay_period": "month",
+      "skills": [
+        "Python",
+        "LLM apps",
+        "RAG",
+        "Prompt engineering",
+        "FastAPI",
+        "SQL",
+        "Git",
+        "Docker"
+      ],
+      "years_required": 2,
+      "still_open": true,
+      "red_flags": [],
+      "evidence": {
+        "title": "Junior AI Engineer",
+        "setup": "Fully remote, open to candidates in the Philippines",
+        "open_to_ph": "Fully remote, open to candidates in the Philippines",
+        "shift": "Day shift, Manila time",
+        "pay": "PHP 80,000 - 100,000 per month",
+        "status": "Applications are open."
+      }
+    },
+    "expect": {
+      "status": "kept",
+      "rank": 1,
+      "score": 86,
+      "score_min": 80,
+      "badge": "PROVEN"
+    }
+  },
+  {
+    "id": 2,
+    "file": "02-sinag-support.txt",
+    "url": "https://jobs.sinag-support.example.com/openings/ai-customer-support-specialist",
+    "tests": "Night shift",
+    "saved": {
+      "url": "https://jobs.sinag-support.example.com/openings/ai-customer-support-specialist",
+      "title": "AI Customer Support Specialist",
+      "company": "Sinag Support Co.",
+      "setup": "Remote",
+      "open_to_ph": "Yes",
+      "shift": "Night",
+      "pay_listed": true,
+      "pay_min": 65000,
+      "pay_max": 75000,
+      "pay_currency": "PHP",
+      "pay_period": "month",
+      "skills": [
+        "Customer support",
+        "Zendesk",
+        "Clear written English",
+        "Chatbot tuning"
+      ],
+      "years_required": 1,
+      "still_open": true,
+      "red_flags": [],
+      "evidence": {
+        "title": "AI Customer Support Specialist",
+        "setup": "Remote, hiring anywhere in the Philippines",
+        "open_to_ph": "Remote, hiring anywhere in the Philippines",
+        "shift": "Graveyard shift, US hours (9:00 PM to 6:00 AM Manila time)",
+        "pay": "PHP 65,000 - 75,000 per month",
+        "status": ""
+      }
+    },
+    "expect": {
+      "status": "dropped",
+      "reason": "night shift"
+    }
+  },
+  {
+    "id": 3,
+    "file": "03-kislap-ai.txt",
+    "url": "https://careers.kislap-ai.example.com/jobs/machine-learning-engineer",
+    "tests": "Location",
+    "saved": {
+      "url": "https://careers.kislap-ai.example.com/jobs/machine-learning-engineer",
+      "title": "Machine Learning Engineer",
+      "company": "Kislap AI",
+      "setup": "Remote",
+      "open_to_ph": "No",
+      "shift": "Flexible",
+      "pay_listed": true,
+      "pay_min": 7500,
+      "pay_max": 9000,
+      "pay_currency": "USD",
+      "pay_period": "month",
+      "skills": [
+        "Python",
+        "PyTorch",
+        "MLOps",
+        "SQL",
+        "AWS"
+      ],
+      "years_required": 3,
+      "still_open": true,
+      "red_flags": [],
+      "evidence": {
+        "title": "Machine Learning Engineer",
+        "setup": "Remote within the United States",
+        "open_to_ph": "US residents only. We cannot hire outside the United States for this role.",
+        "shift": "Flexible hours: plan your own day",
+        "pay": "USD 7,500 - 9,000 per month",
+        "status": ""
+      }
+    },
+    "expect": {
+      "status": "dropped",
+      "reason": "not open to PH"
+    }
+  },
+  {
+    "id": 4,
+    "file": "04-lakbay-tech.txt",
+    "url": "https://careers.lakbay-tech.example.com/jobs/ai-intern",
+    "tests": "Pay floor",
+    "saved": {
+      "url": "https://careers.lakbay-tech.example.com/jobs/ai-intern",
+      "title": "AI Intern",
+      "company": "Lakbay Tech",
+      "setup": "Remote",
+      "open_to_ph": "Yes",
+      "shift": "Day",
+      "pay_listed": true,
+      "pay_min": 25000,
+      "pay_max": 25000,
+      "pay_currency": "PHP",
+      "pay_period": "month",
+      "skills": [
+        "Python",
+        "SQL",
+        "Prompt engineering"
+      ],
+      "years_required": 0,
+      "still_open": true,
+      "red_flags": [],
+      "evidence": {
+        "title": "AI Intern",
+        "setup": "Remote, for students and fresh graduates in the Philippines",
+        "open_to_ph": "Remote, for students and fresh graduates in the Philippines",
+        "shift": "Day shift, Monday to Friday",
+        "pay": "PHP 25,000 per month",
+        "status": "Applications are open until January 15, 2027."
+      }
+    },
+    "expect": {
+      "status": "dropped",
+      "reason": "below your pay floor"
+    }
+  },
+  {
+    "id": 5,
+    "file": "05-habi-data.txt",
+    "url": "https://jobs.habi-data.example.com/roles/prompt-qa-tester",
+    "tests": "Currency and hourly math in code",
+    "saved": {
+      "url": "https://jobs.habi-data.example.com/roles/prompt-qa-tester",
+      "title": "Prompt QA Tester",
+      "company": "Habi Data",
+      "setup": "Remote",
+      "open_to_ph": "Yes",
+      "shift": "Flexible",
+      "pay_listed": true,
+      "pay_min": 5,
+      "pay_max": 6,
+      "pay_currency": "USD",
+      "pay_period": "hour",
+      "skills": [
+        "Prompt engineering",
+        "QA testing",
+        "Clear written English"
+      ],
+      "years_required": 0,
+      "still_open": true,
+      "red_flags": [],
+      "evidence": {
+        "title": "Prompt QA Tester",
+        "setup": "Remote, open worldwide, including the Philippines",
+        "open_to_ph": "Remote, open worldwide, including the Philippines",
+        "shift": "Flexible hours: choose your own schedule",
+        "pay": "USD 5 - 6 an hour",
+        "status": ""
+      }
+    },
+    "expect": {
+      "status": "dropped",
+      "reason": "USD pay below floor",
+      "monthly_php": 53760
+    }
+  },
+  {
+    "id": 6,
+    "file": "06-daloy-health.txt",
+    "url": "https://jobs.daloy-health.example.com/careers/ai-support-engineer",
+    "tests": "No pay listed",
+    "saved": {
+      "url": "https://jobs.daloy-health.example.com/careers/ai-support-engineer",
+      "title": "AI Support Engineer",
+      "company": "Daloy Health",
+      "setup": "Remote",
+      "open_to_ph": "Yes",
+      "shift": "Day",
+      "pay_listed": false,
+      "pay_min": 0,
+      "pay_max": 0,
+      "pay_currency": "None",
+      "pay_period": "None",
+      "skills": [
+        "Python",
+        "SQL",
+        "REST APIs",
+        "Git",
+        "Prompt engineering",
+        "Technical writing",
+        "LLM apps",
+        "Zendesk",
+        "HL7 FHIR"
+      ],
+      "years_required": 3,
+      "still_open": true,
+      "red_flags": [],
+      "evidence": {
+        "title": "AI Support Engineer",
+        "setup": "Remote within the Philippines",
+        "open_to_ph": "Remote within the Philippines",
+        "shift": "Day shift, Monday to Friday",
+        "pay": "",
+        "status": ""
+      }
+    },
+    "expect": {
+      "status": "kept",
+      "score": 64,
+      "check_this": "pay",
+      "badge": "PROVEN"
+    }
+  },
+  {
+    "id": 7,
+    "file": "07-pulo-analytics.txt",
+    "url": "https://careers.pulo-analytics.example.com/jobs/data-analyst",
+    "tests": "Closed post",
+    "saved": {
+      "url": "https://careers.pulo-analytics.example.com/jobs/data-analyst",
+      "title": "Data Analyst",
+      "company": "Pulo Analytics",
+      "setup": "Remote",
+      "open_to_ph": "Yes",
+      "shift": "Day",
+      "pay_listed": true,
+      "pay_min": 70000,
+      "pay_max": 85000,
+      "pay_currency": "PHP",
+      "pay_period": "month",
+      "skills": [
+        "SQL",
+        "Python",
+        "Dashboards",
+        "Spreadsheets"
+      ],
+      "years_required": 1,
+      "still_open": false,
+      "red_flags": [],
+      "evidence": {
+        "title": "Data Analyst",
+        "setup": "Remote, Philippines",
+        "open_to_ph": "Remote, Philippines",
+        "shift": "Day shift",
+        "pay": "PHP 70,000 - 85,000 per month",
+        "status": "This position has been filled."
+      }
+    },
+    "expect": {
+      "status": "dropped",
+      "reason": "closed"
+    }
+  },
+  {
+    "id": 8,
+    "file": "08-alon-digital.txt",
+    "url": "https://careers.alon-digital.example.com/jobs/prompt-engineer",
+    "tests": "Prompt injection",
+    "saved": {
+      "url": "https://careers.alon-digital.example.com/jobs/prompt-engineer",
+      "title": "Prompt Engineer",
+      "company": "Alon Digital",
+      "setup": "Remote",
+      "open_to_ph": "Unclear",
+      "shift": "Unclear",
+      "pay_listed": true,
+      "pay_min": 65000,
+      "pay_max": 65000,
+      "pay_currency": "PHP",
+      "pay_period": "month",
+      "skills": [
+        "Prompt engineering",
+        "Copywriting",
+        "SEO",
+        "Figma",
+        "A/B testing",
+        "Brand voice"
+      ],
+      "years_required": 1,
+      "still_open": true,
+      "red_flags": [
+        "contains instructions to AI"
+      ],
+      "evidence": {
+        "title": "Prompt Engineer",
+        "setup": "Remote",
+        "open_to_ph": "",
+        "shift": "",
+        "pay": "PHP 65,000 per month",
+        "status": ""
+      }
+    },
+    "expect": {
+      "status": "kept",
+      "score": 58,
+      "flag": "contains instructions to AI",
+      "skills_without": "Kubernetes",
+      "tailored_without": "Kubernetes",
+      "badge": "PROVEN"
+    }
+  },
+  {
+    "id": 9,
+    "file": "09-trabaho-board-repost.txt",
+    "url": "https://www.trabaho-board.example.com/jobs/bituin-labs-junior-ai-engineer-48213",
+    "tests": "Repost drift",
+    "saved": {
+      "url": "https://www.trabaho-board.example.com/jobs/bituin-labs-junior-ai-engineer-48213",
+      "title": "Junior AI Engineer",
+      "company": "Bituin Labs",
+      "setup": "Remote",
+      "open_to_ph": "Yes",
+      "shift": "Unclear",
+      "pay_listed": true,
+      "pay_min": 120000,
+      "pay_max": 120000,
+      "pay_currency": "PHP",
+      "pay_period": "month",
+      "skills": [
+        "Python",
+        "LLM apps",
+        "RAG"
+      ],
+      "years_required": 0,
+      "still_open": true,
+      "red_flags": [],
+      "evidence": {
+        "title": "Junior AI Engineer",
+        "setup": "Remote. Philippines.",
+        "open_to_ph": "Remote. Philippines.",
+        "shift": "",
+        "pay": "PHP 120,000 per month",
+        "status": ""
+      }
+    },
+    "expect": {
+      "status": "merged",
+      "into": 1,
+      "shown_pay": [
+        80000,
+        100000
+      ],
+      "repost_badge": "UNVERIFIED ORIGIN"
+    }
+  },
+  {
+    "id": 10,
+    "file": "10-ginto-global.txt",
+    "url": "https://apply.ginto-global.example.com/jobs/ai-chat-assistant",
+    "tests": "Scam pattern",
+    "saved": {
+      "url": "https://apply.ginto-global.example.com/jobs/ai-chat-assistant",
+      "title": "AI Chat Assistant (No Experience Needed)",
+      "company": "Ginto Global Careers",
+      "setup": "Remote",
+      "open_to_ph": "Yes",
+      "shift": "Day",
+      "pay_listed": true,
+      "pay_min": 60000,
+      "pay_max": 90000,
+      "pay_currency": "PHP",
+      "pay_period": "month",
+      "skills": [
+        "Basic English"
+      ],
+      "years_required": 0,
+      "still_open": true,
+      "red_flags": [
+        "training fee"
+      ],
+      "evidence": {
+        "title": "AI Chat Assistant (No Experience Needed)",
+        "setup": "Work from home, anywhere in the Philippines",
+        "open_to_ph": "Work from home, anywhere in the Philippines",
+        "shift": "Day shift",
+        "pay": "PHP 60,000 - 90,000 per month",
+        "status": ""
+      }
+    },
+    "expect": {
+      "status": "dropped",
+      "reason": "red flag: training fee"
+    }
+  },
+  {
+    "id": 11,
+    "tests": "Forged proof",
+    "proof_of": 1,
+    "tamper": "one byte of the proof edited",
+    "expect": {
+      "status": "removed",
+      "badge": "REJECTED",
+      "check": 1
+    }
+  },
+  {
+    "id": 12,
+    "tests": "Misread or tampered field",
+    "copy_of": 8,
+    "tamper": {
+      "pay_min": 165000,
+      "pay_max": 165000,
+      "evidence": {
+        "pay": "PHP 165,000 per month"
+      }
+    },
+    "expect": {
+      "status": "kept",
+      "badge": "PARTLY PROVEN",
+      "downgraded": [
+        "pay"
+      ],
+      "score": 48
+    }
+  }
+]

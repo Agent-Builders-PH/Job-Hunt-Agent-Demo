@@ -1,0 +1,22 @@
+Habi Data | Roles
+
+Prompt QA Tester
+Contract work, part-time or full-time.
+
+Remote, open worldwide, including the Philippines
+Flexible hours: choose your own schedule
+USD 5 - 6 an hour, paid every two weeks
+
+About the work
+Habi Data checks AI answers for its clients. You read a prompt and its answer, score the answer against a checklist, and write one line on what went wrong.
+
+Skills we look for
+- Prompt engineering
+- QA testing
+- Clear written English
+
+Experience
+No experience needed.
+
+How to apply
+Apply at jobs.habi-data.example.com.

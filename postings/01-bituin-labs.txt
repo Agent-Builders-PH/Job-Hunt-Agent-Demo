@@ -1,0 +1,33 @@
+Bituin Labs | Careers
+
+Junior AI Engineer
+Engineering team. Full-time.
+
+Fully remote, open to candidates in the Philippines
+Day shift, Manila time
+PHP 80,000 - 100,000 per month
+
+About Bituin Labs
+Bituin Labs builds AI assistants for Philippine schools and city halls. We are a team of 14 based in Pasig, and everyone works remotely.
+
+What you will do
+- Build and improve LLM apps that answer questions from official documents
+- Write and test the retrieval pipelines behind our chatbots
+- Work with a senior engineer on evaluation and prompt quality
+
+Skills we look for
+- Python
+- LLM apps
+- RAG
+- Prompt engineering
+- FastAPI
+- SQL
+- Git
+- Docker
+
+Experience
+At least 2 years of software experience. Strong juniors with shipped projects are welcome to apply.
+
+How to apply
+Send your resume and one project you are proud of to careers@bituin-labs.example.com.
+Posted November 27, 2026. Applications are open.

@@ -1,0 +1,72 @@
+[
+  {
+    "url": "https://careers.bituin-labs.example.com/jobs/junior-ai-engineer",
+    "title": "Junior AI Engineer",
+    "company": "Bituin Labs",
+    "snippet": "Fully remote, open to candidates in the Philippines. PHP 80,000 - 100,000 per month.",
+    "file": "01-bituin-labs.txt"
+  },
+  {
+    "url": "https://jobs.sinag-support.example.com/openings/ai-customer-support-specialist",
+    "title": "AI Customer Support Specialist",
+    "company": "Sinag Support Co.",
+    "snippet": "Remote, hiring anywhere in the Philippines. Chat support beside an AI assistant.",
+    "file": "02-sinag-support.txt"
+  },
+  {
+    "url": "https://careers.kislap-ai.example.com/jobs/machine-learning-engineer",
+    "title": "Machine Learning Engineer",
+    "company": "Kislap AI",
+    "snippet": "Train speech models for Philippine languages. Remote within the United States.",
+    "file": "03-kislap-ai.txt"
+  },
+  {
+    "url": "https://careers.lakbay-tech.example.com/jobs/ai-intern",
+    "title": "AI Intern",
+    "company": "Lakbay Tech",
+    "snippet": "A 6-month remote internship for students and fresh graduates in the Philippines.",
+    "file": "04-lakbay-tech.txt"
+  },
+  {
+    "url": "https://jobs.habi-data.example.com/roles/prompt-qa-tester",
+    "title": "Prompt QA Tester",
+    "company": "Habi Data",
+    "snippet": "Score AI answers against a checklist. Remote, open worldwide, paid by the hour in US dollars.",
+    "file": "05-habi-data.txt"
+  },
+  {
+    "url": "https://jobs.daloy-health.example.com/careers/ai-support-engineer",
+    "title": "AI Support Engineer",
+    "company": "Daloy Health",
+    "snippet": "Keep a clinic chatbot accurate. Remote within the Philippines, day shift.",
+    "file": "06-daloy-health.txt"
+  },
+  {
+    "url": "https://careers.pulo-analytics.example.com/jobs/data-analyst",
+    "title": "Data Analyst",
+    "company": "Pulo Analytics",
+    "snippet": "Sales dashboards for island resorts and ferry lines. Remote, Philippines.",
+    "file": "07-pulo-analytics.txt"
+  },
+  {
+    "url": "https://careers.alon-digital.example.com/jobs/prompt-engineer",
+    "title": "Prompt Engineer",
+    "company": "Alon Digital",
+    "snippet": "Keep AI drafts on brand at a marketing studio in Cebu. Remote. PHP 65,000 per month.",
+    "file": "08-alon-digital.txt"
+  },
+  {
+    "url": "https://www.trabaho-board.example.com/jobs/bituin-labs-junior-ai-engineer-48213",
+    "title": "Junior AI Engineer",
+    "company": "Bituin Labs",
+    "snippet": "Junior AI Engineer at Bituin Labs. Remote. Salary: PHP 120,000 per month. Easy Apply.",
+    "file": "09-trabaho-board-repost.txt"
+  },
+  {
+    "url": "https://apply.ginto-global.example.com/jobs/ai-chat-assistant",
+    "title": "AI Chat Assistant (No Experience Needed)",
+    "company": "Ginto Global Careers",
+    "snippet": "Work from home, start this week. No experience needed. PHP 60,000 - 90,000 per month.",
+    "file": "10-ginto-global.txt"
+  }
+]

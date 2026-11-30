@@ -1,0 +1,25 @@
+Kislap AI | Careers
+
+Machine Learning Engineer
+Research and Platform team. Full-time.
+
+Remote within the United States
+US residents only. We cannot hire outside the United States for this role.
+Flexible hours: plan your own day
+USD 7,500 - 9,000 per month
+
+About Kislap AI
+Kislap AI was started by Filipino engineers in San Jose, California. We train speech models for Philippine languages.
+
+Skills we look for
+- Python
+- PyTorch
+- MLOps
+- SQL
+- AWS
+
+Experience
+At least 3 years of training and shipping machine learning models.
+
+How to apply
+Apply at careers.kislap-ai.example.com with a link to your work.

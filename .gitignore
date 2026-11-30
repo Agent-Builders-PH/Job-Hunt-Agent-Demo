@@ -1,0 +1,20 @@
+# Secrets: never commit these
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Your own files: the last hunt (saved jobs, pages read, shortlist) and your tailored resumes
+out/
+data/jobs.json
+data/shortlist.json
+data/pages/
+my-postings/
+
+# Host-only: the prover's private files and build output (see prover/)
+*.private.json
+prover/build/
+prover/.venv/
+prover/node_modules/

@@ -1,0 +1,28 @@
+Daloy Health | Careers
+
+AI Support Engineer
+Platform team. Full-time.
+
+Remote within the Philippines
+Day shift, Monday to Friday
+Competitive salary, based on experience
+
+About Daloy Health
+Daloy Health runs the booking and records software of clinics across Luzon. Our support engineers keep the clinic chatbot accurate and fix what breaks.
+
+Skills we look for
+- Python
+- SQL
+- REST APIs
+- Git
+- Prompt engineering
+- Technical writing
+- LLM apps
+- Zendesk
+- HL7 FHIR
+
+Experience
+At least 3 years in software support or engineering.
+
+How to apply
+Apply at jobs.daloy-health.example.com. We reply within one week.

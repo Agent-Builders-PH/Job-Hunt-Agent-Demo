@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Hunt Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23d9b445' stroke='%23141f38' stroke-width='2.5'/%3E%3Cpath d='M10 16l4.5 4.5L22 12' fill='none' stroke='%23141f38' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- The fonts load without holding the page back, so it opens the same with no internet. -->
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root {
+  --desk: #dbe2ea;
+  --desk-ink: #3d4960;
+  --kraft: #cda66c;
+  --kraft-edge: #a8803f;
+  --kraft-ink: #3a2a0e;
+  --bond: #fdfcf7;
+  --slip: #eef0ec;
+  --edge: #d6d4c8;
+  --ink: #141f38;
+  --soft: #55607a;
+  --rule: #bcc5d3;
+  --blue: #0038a8;
+  --ok: #17663f;
+  --ok-soft: #e2f1e7;
+  --warn: #855300;
+  --warn-soft: #fbefd2;
+  --bad: #b0241c;
+  --bad-soft: #fbe5e2;
+  --mark: #ffe97a;
+  --tarnish: #b9b3a2;
+  --paper-shadow: 0 1px 0 var(--edge), 0 18px 30px -22px rgb(20 31 56 / .55);
+  --flag-blue: #0038a8;
+  --flag-red: #ce1126;
+  --sans: "Archivo", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --narrow: "Archivo", "Arial Narrow", "Roboto Condensed", "Segoe UI", system-ui, Arial, sans-serif;
+  --typed: "Courier Prime", "Courier New", Courier, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #0c111a; --desk-ink: #aab6cc; --kraft: #4f3f24; --kraft-edge: #6f5a33; --kraft-ink: #f3e5c6;
+    --bond: #1a2130; --slip: #141a26; --edge: #2a3346; --ink: #e9edf5; --soft: #a0abc0; --rule: #3a455b;
+    --blue: #9bb8ff; --ok: #6ad6a0; --ok-soft: #16301f; --warn: #f1ba5b; --warn-soft: #382b12;
+    --bad: #ff8a80; --bad-soft: #3a1c1a; --mark: #6a5800; --tarnish: #5d5a52;
+    --paper-shadow: 0 1px 0 var(--edge), 0 18px 30px -20px rgb(0 0 0 / .8); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #0c111a; --desk-ink: #aab6cc; --kraft: #4f3f24; --kraft-edge: #6f5a33; --kraft-ink: #f3e5c6;
+  --bond: #1a2130; --slip: #141a26; --edge: #2a3346; --ink: #e9edf5; --soft: #a0abc0; --rule: #3a455b;
+  --blue: #9bb8ff; --ok: #6ad6a0; --ok-soft: #16301f; --warn: #f1ba5b; --warn-soft: #382b12;
+  --bad: #ff8a80; --bad-soft: #3a1c1a; --mark: #6a5800; --tarnish: #5d5a52;
+  --paper-shadow: 0 1px 0 var(--edge), 0 18px 30px -20px rgb(0 0 0 / .8); color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 16px/1.5 var(--sans); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--blue); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.typed { font-family: var(--typed); }
+
+.wrap { max-width: 1320px; margin: 0 auto; padding: 16px max(16px, 2.4vw) 64px; }
+
+/* header */
+.top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.top img { height: 36px; width: auto; }
+.top .logo-dark { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .top .logo-light { display: none; } :root:not([data-theme="light"]) .top .logo-dark { display: inline; } }
+:root[data-theme="dark"] .top .logo-light { display: none; }
+:root[data-theme="dark"] .top .logo-dark { display: inline; }
+.title { font: 800 30px/1 var(--narrow); font-stretch: 75%; letter-spacing: .01em; }
+.title small { display: block; margin-top: 5px; font: 400 14px/1.3 var(--sans); font-stretch: 100%; letter-spacing: 0; color: var(--desk-ink); }
+.chips { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.chip { font-size: 13.5px; padding: 3px 10px; border: 1px solid var(--rule); background: var(--bond); color: var(--soft); border-radius: 3px; }
+.chip b { color: var(--ink); font-weight: 600; }
+.theme { border: 0; background: none; padding: 3px 0; color: var(--desk-ink); text-decoration: underline; text-underline-offset: 3px; font-size: 13.5px; }
+
+/* the long brown envelope: your wants, on the label pasted to its front */
+.envelope {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 20px; align-items: stretch;
+  padding: 18px 20px; border-radius: 3px; color: var(--kraft-ink); background-color: var(--kraft);
+  background-image: /* ribbed kraft: fine ribs running the long way */
+    repeating-linear-gradient(0deg, rgb(255 255 255 / .07) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, rgb(255 255 255 / .12), transparent 45%);
+  box-shadow: inset 0 0 0 1px var(--kraft-edge), 0 20px 32px -24px rgb(20 31 56 / .6);
+}
+.label { background: var(--bond); color: var(--ink); padding: 14px 18px 12px; box-shadow: 0 1px 0 rgb(0 0 0 / .18); min-width: 0; }
+.label-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; margin-bottom: 4px; }
+.label-head h2 { font: 800 19px/1.1 var(--narrow); font-stretch: 75%; letter-spacing: .01em; }
+.label-head p { font-size: 13px; color: var(--soft); }
+.form { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 18px; }
+.field { grid-column: span 3; display: flex; flex-direction: column-reverse; padding-top: 9px; min-width: 0; }
+.field.w4 { grid-column: span 4; } .field.w5 { grid-column: span 5; } .field.w6 { grid-column: span 6; } .field.w2 { grid-column: span 2; }
+.field dt { font: 500 12.5px/1.25 var(--narrow); font-stretch: 85%; color: var(--soft); padding-top: 3px; }
+.field dd { margin: 0; font: 700 17px/1.3 var(--typed); border-bottom: 1.5px solid var(--ink); padding: 0 2px 1px; min-height: 25px; overflow-wrap: anywhere; }
+.field dd small { font: 400 14px/1.3 var(--typed); color: var(--soft); }
+.filebtn { border: 0; background: none; padding: 0; font: inherit; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 900px) { .field, .field.w2, .field.w4 { grid-column: span 6; } .field.w5, .field.w6 { grid-column: span 12; } }
+@media (max-width: 520px) { .form { gap: 0 12px; } .field.w4 { grid-column: span 12; } }
+.action { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-width: 0; }
+.go { border: 0; border-radius: 3px; background: var(--ink); color: var(--bond); padding: 13px 18px; font: 800 21px/1.1 var(--narrow); font-stretch: 80%; letter-spacing: .01em; box-shadow: 0 3px 0 rgb(0 0 0 / .28); }
+.go:active:not(:disabled) { translate: 0 2px; box-shadow: 0 1px 0 rgb(0 0 0 / .28); }
+.go:disabled { opacity: .55; cursor: progress; }
+.action p { font-size: 13.5px; line-height: 1.4; }
+.action .rate { background: var(--warn-soft); color: var(--ink); border-left: 4px solid var(--warn); padding: 6px 9px; }
+@media (max-width: 820px) { .envelope { grid-template-columns: minmax(0, 1fr); padding: 12px; } }
+
+/* the four steps, and who signs each one off */
+.lesson { display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap; margin: 22px 2px 8px; color: var(--desk-ink); }
+.lesson h2 { font: 700 18px/1.2 var(--narrow); font-stretch: 82%; color: var(--ink); }
+.lesson p { font-size: 13.5px; }
+.who { display: inline-flex; align-items: center; gap: 4px; font: 700 13px/1 var(--typed); padding: 4px 8px 3px; border: 1.5px solid currentColor; white-space: nowrap; vertical-align: 1px; }
+.who.model { border-radius: 999px; color: var(--blue); }
+.who.code { border-radius: 2px; color: var(--ink); }
+.route { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--bond); box-shadow: var(--paper-shadow); }
+.route > li { padding: 12px 16px 14px; border-left: 1.5px dashed var(--rule); min-width: 0; }
+.route > li:first-child { border-left: 0; }
+.step-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.plate { background: var(--ink); color: var(--bond); font: 700 13px/1 var(--narrow); font-stretch: 80%; padding: 4px 7px 3px; letter-spacing: .02em; }
+.step-head b { font: 700 19px/1 var(--narrow); font-stretch: 80%; }
+.step-head .who { margin-left: auto; }
+.route p { font-size: 14px; line-height: 1.4; color: var(--soft); }
+.route .said { color: var(--ink); font-weight: 600; }
+.trace { list-style: none; margin: 5px 0 0; padding: 0; font: 400 13px/1.4 var(--typed); color: var(--soft); overflow-wrap: anywhere; }
+.trace li { padding-left: 14px; text-indent: -14px; }
+.trace li::before { content: "> "; }
+.route > li[data-state="done"] .who.model { background: var(--blue); color: var(--bond); border-color: var(--blue); }
+.route > li[data-state="done"] .who.code { background: var(--ink); color: var(--bond); border-color: var(--ink); }
+.route > li[data-state="done"] .who::before { content: "\2713"; }
+.route > li[data-state="unreached"] { opacity: .6; }
+.route > li[data-state="active"] { background: linear-gradient(var(--warn-soft), var(--warn-soft)); }
+.dots i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 4px; animation: blink 1s infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes blink { 50% { opacity: .2; } }
+@media (max-width: 980px) { .route { grid-template-columns: repeat(2, minmax(0, 1fr)); } .route > li:nth-child(3) { border-left: 0; } .route > li:nth-child(n+3) { border-top: 1.5px dashed var(--rule); } }
+@media (max-width: 520px) { .route { grid-template-columns: minmax(0, 1fr); } .route > li { border-left: 0; } .route > li:nth-child(n+2) { border-top: 1.5px dashed var(--rule); } }
+
+/* layout below the steps */
+.board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); gap: 30px; align-items: start; margin-top: 26px; }
+@media (max-width: 1040px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.heading { font: 700 21px/1.2 var(--narrow); font-stretch: 80%; margin: 0 0 12px; }
+.heading .typed { font-size: 16px; font-weight: 400; display: block; margin-top: 3px; color: var(--desk-ink); overflow-wrap: anywhere; }
+.note { color: var(--desk-ink); font-size: 14px; line-height: 1.45; }
+.callout { padding: 10px 14px; margin: 0 0 16px; background: var(--bond); border-left: 5px solid var(--soft); box-shadow: var(--paper-shadow); overflow-wrap: anywhere; }
+.callout.hint { background: var(--warn-soft); border-color: var(--warn); }
+.callout.err { background: var(--bad-soft); border-color: var(--bad); }
+.blank { background: var(--bond); box-shadow: var(--paper-shadow); padding: 26px 24px; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 18px; align-items: center; }
+.blank .seal-svg { width: 84px; }
+.blank b { font: 700 21px/1.2 var(--narrow); font-stretch: 80%; display: block; margin-bottom: 4px; }
+.blank p { color: var(--soft); max-width: 62ch; }
+.working { background: var(--bond); box-shadow: var(--paper-shadow); padding: 30px 24px; color: var(--soft); }
+.working b { color: var(--ink); display: block; font: 700 21px/1.2 var(--narrow); font-stretch: 80%; margin-bottom: 4px; }
+
+/* one sheet of bond paper per kept job */
+.sheets { list-style: none; margin: 0; padding: 0; }
+.sheet { position: relative; background: var(--bond); box-shadow: var(--paper-shadow); padding: 16px 22px 14px 26px; margin: 0 0 20px 14px; }
+.sheet-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "rank title fit" "rank org fit"; gap: 0 12px; align-items: start; }
+.sheet-top .rank { grid-area: rank; } .sheet-top h3 { grid-area: title; } .sheet-top .org { grid-area: org; } .sheet-top .fit { grid-area: fit; }
+.rank { font: 700 23px/1.2 var(--typed); color: var(--soft); }
+.sheet h3 { font: 700 24px/1.15 var(--narrow); font-stretch: 84%; overflow-wrap: anywhere; }
+.org { margin-top: 2px; color: var(--soft); font-size: 15px; overflow-wrap: anywhere; }
+.org b { color: var(--ink); font-weight: 600; }
+.fit { text-align: center; min-width: 74px; }
+.fit b { display: block; font: 700 31px/1 var(--typed); border-bottom: 1.5px solid var(--ink); padding: 0 6px 1px; }
+.fit span { display: block; font: 500 12.5px/1.25 var(--narrow); font-stretch: 85%; color: var(--soft); padding-top: 3px; }
+
+/* the proof badge: where the seal goes */
+.proof { position: relative; margin: 14px 0 4px; padding: 12px 0 12px 88px; min-height: 128px; border-block: 1.5px solid var(--ink); display: flex; flex-direction: column; justify-content: center; }
+.seal { position: absolute; left: -44px; top: 50%; width: 120px; translate: 0 -50%; rotate: -7deg; filter: drop-shadow(0 3px 2px rgb(0 0 0 / .28)); }
+.seal.flat { rotate: none; filter: none; }
+.seal-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.badge { display: block; font: 800 46px/.92 var(--narrow); font-stretch: 62%; letter-spacing: .035em; overflow-wrap: anywhere; }
+.why { margin-top: 5px; font-size: 15px; line-height: 1.4; max-width: 68ch; overflow-wrap: anywhere; }
+.proofnotes { list-style: none; margin: 4px 0 0; padding: 0; font-size: 14.5px; line-height: 1.4; }
+.fields { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 700 14px/1 var(--typed); }
+.fields li { border: 1.5px solid var(--ink); padding: 4px 8px 3px; }
+.fields li::before { content: "\2713\00a0"; }
+.fields li.lead { border: 0; padding: 0; font: 600 14px/1.2 var(--sans); }
+.fields li.lead::before { content: none; }
+.fields.not li { border-style: dashed; border-color: var(--warn); color: var(--warn); }
+.fields.not li::before { content: "\2717\00a0"; }
+.fields.not li.lead { color: var(--ink); }
+.fields.not li.lead::before { content: none; }
+.registered { margin-top: 3px; font-size: 14.5px; line-height: 1.4; color: var(--soft); overflow-wrap: anywhere; }
+.registered b { font: 700 14px/1.3 var(--typed); color: var(--ink); }
+.proofnotes li > i.mini { width: 30px; margin-top: -2px; }
+.sheet.removed h3 s { text-decoration-thickness: 2px; text-decoration-color: var(--bad); }
+.sheet.removed .rank { color: var(--bad); }
+.about-proofs { margin: 0 0 16px 14px; max-width: 78ch; }
+.about-proofs b { color: var(--ink); }
+.quoted { margin-top: 6px; font-size: 14px; color: var(--soft); }
+.quoted b { font: 700 14px/1 var(--typed); color: var(--ink); }
+.proof.origin .badge, .proof.stale .badge { color: var(--warn); }
+.proof.rejected .badge { color: var(--bad); }
+.proof.unchecked .badge, .proof.unknown .badge { color: var(--soft); }
+.proof.noproof, .proof.unchecked, .proof.unknown { border-block-style: dashed; }
+.proof.rejected { border-block-color: var(--bad); }
+
+/* the seals */
+.seal-svg .foil { fill: url(#foil); stroke: #4a3600; stroke-width: 1.6; }
+.seal-svg .dull { fill: var(--tarnish); stroke: var(--soft); stroke-width: 1.6; stroke-dasharray: 2 3; }
+.seal-svg .bare { fill: var(--bond); stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.seal-svg .torn { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+.seal-svg .ring { fill: none; stroke: #4a3600; stroke-width: 1; }
+.seal-svg .ring.dots { stroke-dasharray: .5 3; stroke-width: 2; stroke-linecap: round; }
+.seal-svg .glyph { fill: none; stroke: #3a2a00; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.seal-svg .shine { fill: none; stroke: rgb(255 255 255 / .75); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.seal-svg .ringtext { font: 800 8.3px var(--narrow); font-stretch: 75%; fill: #3a2a00; letter-spacing: .08em; }
+.seal-svg .line { fill: none; stroke: var(--ink); stroke-width: 2.4; }
+.seal-svg .line.thin { stroke-width: 1.2; }
+.seal-svg .line.dash { stroke-dasharray: 6 5; }
+.seal-svg .line.warn { stroke: var(--warn); }
+.seal-svg .line.softer { stroke: var(--soft); }
+.seal-svg .paper { fill: var(--bond); }
+.seal-svg .hatch { fill: url(#hatch); }
+.seal-svg .words { font: 700 15px var(--typed); fill: var(--soft); text-anchor: middle; }
+.seal-svg .query { font: 700 54px var(--typed); fill: var(--warn); text-anchor: middle; }
+.seal-svg .dot { fill: var(--soft); }
+.seal-svg .cross { fill: none; stroke: var(--bad); stroke-width: 9; stroke-linecap: round; }
+.seal-svg .hand { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.seal-svg .tail-a { fill: var(--flag-blue); stroke: rgb(0 0 0 / .35); stroke-width: 1; }
+.seal-svg .tail-b { fill: var(--flag-red); stroke: rgb(0 0 0 / .35); stroke-width: 1; }
+#hatch line { stroke: var(--soft); stroke-width: 1.4; }
+
+/* the facts as the Hunter saved them, the reasons, the warnings */
+.facts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 16px; margin: 0; }
+.facts div { display: flex; flex-direction: column-reverse; padding-top: 8px; min-width: 0; }
+.facts div.wide { grid-column: span 2; }
+.facts div.all { grid-column: 1 / -1; }
+.facts dt { font: 500 12.5px/1.25 var(--narrow); font-stretch: 85%; color: var(--soft); padding-top: 3px; }
+.facts dd { margin: 0; font: 700 16px/1.3 var(--typed); border-bottom: 1.5px solid var(--rule); padding: 0 2px 1px; overflow-wrap: anywhere; }
+.facts dd.unclear { font-weight: 400; font-style: italic; color: var(--soft); border-bottom-style: dashed; }
+.lines { list-style: none; margin: 12px 0 0; padding: 0; font-size: 15px; line-height: 1.4; }
+.lines li, .proofnotes li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px; padding: 2px 0; overflow-wrap: anywhere; }
+.proofnotes li { grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: start; margin-top: 4px; }
+.lines li > i, .proofnotes li > i { font: 700 16px/1.3 var(--typed); font-style: normal; text-align: center; }
+.lines .plus > i { color: var(--ok); }
+.lines .minus > i { color: var(--soft); }
+.lines .warn > i, .proofnotes li > i { color: var(--warn); }
+.lines .ask > i { color: var(--soft); }
+.lines .warn, .lines .ask { font-weight: 500; }
+.lines small { display: block; font-size: 14px; font-weight: 400; color: var(--soft); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.quiet { border: 1.5px solid var(--ink); border-radius: 3px; background: none; padding: 6px 12px; font-size: 14.5px; font-weight: 600; }
+.quiet:hover { background: var(--ink); color: var(--bond); }
+.quiet:disabled { opacity: .5; cursor: progress; }
+@media (max-width: 620px) {
+  .sheet { padding: 14px 14px 12px 18px; margin-left: 10px; }
+  .sheet h3 { font-size: 21px; }
+  .rank { font-size: 20px; }
+  .fit b { font-size: 26px; } .fit { min-width: 62px; }
+  .sheet-top { grid-template-areas: "rank title fit" "org org org"; row-gap: 4px; }
+  .proof { padding-left: 60px; min-height: 116px; justify-content: flex-start; }
+  .seal { width: 86px; left: -32px; top: 4px; translate: none; }
+  .badge { font-size: min(34px, 8vw); }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts div.wide { grid-column: 1 / -1; }
+  .blank { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* one orchestrated moment after a hunt: the sheets come out, then each seal is pressed on */
+@keyframes sheet-out { from { opacity: 0; translate: 0 -18px; } }
+@keyframes press { 0% { opacity: 0; scale: 1.7; } 60% { opacity: 1; scale: .94; } 100% { scale: 1; } }
+.sheet.enter { animation: sheet-out .34s cubic-bezier(.2, .8, .3, 1) both; }
+.sheet.enter .seal { animation: press .36s cubic-bezier(.3, 1.4, .5, 1) .3s both; }
+@media (prefers-reduced-motion: reduce) { .sheet.enter, .sheet.enter .seal, .dots i { animation: none; } }
+
+/* the seal guide */
+.guide { margin: 0 0 22px 14px; }
+.guide summary { cursor: pointer; font-size: 14.5px; color: var(--desk-ink); text-decoration: underline; text-underline-offset: 3px; width: max-content; max-width: 100%; }
+.guide ul { list-style: none; margin: 10px 0 0; padding: 14px 16px; background: var(--bond); box-shadow: var(--paper-shadow); display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px 22px; }
+.guide li { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 13.5px; line-height: 1.4; color: var(--soft); }
+.guide li b { display: block; font: 800 19px/1 var(--narrow); font-stretch: 62%; letter-spacing: .035em; color: var(--ink); margin-bottom: 3px; }
+
+/* the dropped jobs: a quiet carbon slip */
+.slip { background: var(--slip); padding: 14px 18px 12px; margin: 6px 0 0 14px; box-shadow: inset 0 0 0 1px var(--edge); color: var(--soft); }
+.slip h2 { font: 700 18px/1.2 var(--narrow); font-stretch: 80%; color: var(--ink); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.slip > p { font-size: 13.5px; margin-top: 2px; }
+.slip table { width: 100%; border-collapse: collapse; margin-top: 8px; font: 400 14px/1.35 var(--typed); }
+.slip th { text-align: left; font-weight: 700; color: var(--ink); padding: 4px 14px 4px 0; vertical-align: top; width: 34%; border-top: 1px dashed var(--rule); overflow-wrap: anywhere; }
+.slip td { padding: 4px 0; border-top: 1px dashed var(--rule); overflow-wrap: anywhere; }
+.slip td button { display: block; border: 0; background: none; padding: 0; text-align: left; font: inherit; color: var(--soft); text-decoration: underline dotted; text-underline-offset: 3px; }
+.slip td button:hover, .slip td button:focus-visible { color: var(--ink); text-decoration-style: solid; }
+.slip td small { display: block; font-size: 13px; }
+
+/* tailoring */
+.tailor { margin: 34px 0 0 14px; }
+.tailor .note { margin: -6px 0 12px; max-width: 74ch; }
+.desk { background: var(--bond); box-shadow: var(--paper-shadow); padding: 16px 20px 18px; }
+.pick { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pick legend, .desk label.cap { font: 500 13px/1.3 var(--narrow); font-stretch: 85%; color: var(--soft); padding: 0; margin-bottom: 5px; display: block; }
+.pick label { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--rule); border-radius: 3px; padding: 6px 12px 6px 8px; cursor: pointer; font-size: 15px; min-width: 0; }
+.pick label:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
+.pick input { accent-color: var(--ink); margin: 0; width: 16px; height: 16px; flex: none; }
+.desk label.cap { margin-top: 14px; }
+.desk input[type=text] { width: 100%; border: 0; border-bottom: 1.5px solid var(--ink); background: none; padding: 3px 2px; font: 400 17px/1.3 var(--typed); border-radius: 0; }
+.try { margin-top: 6px; font-size: 14px; color: var(--soft); }
+.try button { border: 0; background: none; padding: 0 10px 0 0; color: var(--blue); text-decoration: underline dotted; text-underline-offset: 3px; font-size: 14px; text-align: left; }
+.desk .go { margin-top: 14px; font-size: 19px; padding: 10px 18px; }
+#tailor-out > * { margin-top: 18px; }
+.verdict { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 16px; border: 2.5px solid var(--ok); background: var(--ok-soft); }
+.verdict .sign { width: 58px; height: 58px; display: grid; place-items: center; font: 700 38px/1 var(--typed); color: var(--bond); background: var(--ok); border-radius: 50%; }
+.verdict b { display: block; font: 800 27px/1.05 var(--narrow); font-stretch: 72%; letter-spacing: .01em; overflow-wrap: anywhere; }
+.verdict p { margin-top: 4px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.verdict.refused { border: 2.5px dashed var(--bad); background-color: var(--bad-soft); background-image: repeating-linear-gradient(135deg, transparent 0 11px, rgb(176 36 28 / .09) 11px 13px); }
+.verdict.refused .sign { background: var(--bad); border-radius: 3px; }
+.verdict.failed { border: 2.5px solid var(--warn); background: var(--warn-soft); }
+.verdict.failed .sign { background: var(--warn); border-radius: 3px; rotate: 45deg; }
+.verdict.failed .sign span { rotate: -45deg; }
+.tries { list-style: none; margin: 0; padding: 0; counter-reset: none; font-size: 15px; line-height: 1.45; }
+.tries li { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px dashed var(--rule); overflow-wrap: anywhere; }
+.tries li:first-child { border-top: 0; }
+.tries .n { font: 700 14px/1.6 var(--narrow); font-stretch: 80%; color: var(--soft); }
+.tries .stop { color: var(--bad); font-weight: 600; }
+.tries .pass { color: var(--ok); font-weight: 600; }
+.rules { list-style: none; margin: 0; padding: 0; font-size: 14.5px; line-height: 1.4; display: grid; gap: 2px; }
+.rules li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px; }
+.rules i { font: 700 15px/1.35 var(--typed); font-style: normal; text-align: center; }
+.rules .yes i { color: var(--ok); }
+.rules .no { color: var(--bad); font-weight: 600; }
+.rules .off { color: var(--soft); opacity: .75; }
+.draft { position: relative; }
+.draft h3 { font: 700 18px/1.2 var(--narrow); font-stretch: 80%; margin-bottom: 6px; }
+.bullets { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+.bullets th { text-align: left; font: 500 13px/1.3 var(--narrow); font-stretch: 85%; color: var(--soft); padding: 0 12px 4px 0; border-bottom: 1.5px solid var(--ink); }
+.bullets td { vertical-align: top; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--rule); width: 50%; overflow-wrap: anywhere; }
+.bullets td + td { font: 400 14.5px/1.4 var(--typed); color: var(--soft); padding-right: 0; }
+.bullets td + td::before { content: "from resume.md"; display: none; font: 500 12.5px/1.3 var(--narrow); color: var(--soft); }
+.bullets tr.caught td:first-child { color: var(--bad); font-weight: 600; text-decoration: underline wavy; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.bullets .flag { display: inline-block; width: 100%; font: 700 13px/1.3 var(--typed); color: var(--bad); }
+.draft.unsaved .bullets td:first-child { color: var(--soft); }
+.draft.unsaved .bullets tr.caught td:first-child { color: var(--bad); }
+.extras { display: grid; gap: 0 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 6px 0 0; }
+.extras div { display: flex; flex-direction: column-reverse; padding-top: 8px; min-width: 0; }
+.extras div.all { grid-column: 1 / -1; }
+.extras dt { font: 500 12.5px/1.25 var(--narrow); font-stretch: 85%; color: var(--soft); padding-top: 3px; }
+.extras dd { margin: 0; font-size: 15px; line-height: 1.4; border-bottom: 1.5px solid var(--rule); padding: 0 2px 2px; overflow-wrap: anywhere; }
+details.raw summary { cursor: pointer; font-size: 13.5px; color: var(--soft); }
+details.raw pre { margin: 6px 0 0; font: 400 13px/1.45 var(--typed); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--soft); }
+@media (max-width: 620px) {
+  .tailor, .slip, .guide { margin-left: 0; }
+  .bullets thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .bullets tr { display: block; border-bottom: 1px solid var(--rule); padding: 8px 0; }
+  .bullets td { display: block; width: auto; border: 0; padding: 0; }
+  .bullets td + td { padding-top: 4px; }
+  .bullets td + td::before { display: block; }
+  .extras { grid-template-columns: minmax(0, 1fr); }
+  .verdict { grid-template-columns: 44px minmax(0, 1fr); padding: 12px; } .verdict .sign { width: 44px; height: 44px; font-size: 28px; } .verdict b { font-size: 23px; }
+  .tries li { grid-template-columns: 48px minmax(0, 1fr); }
+}
+
+/* what the agent read */
+.reader { position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow: auto; background: var(--bond); box-shadow: var(--paper-shadow); padding: 16px 18px 18px; scroll-margin-top: 12px; }
+@media (max-width: 1040px) { .reader { position: static; max-height: none; } }
+.reader h2 { font: 700 21px/1.2 var(--narrow); font-stretch: 80%; margin-bottom: 8px; }
+.reader .note { color: var(--soft); }
+.samples { list-style: none; margin: 10px 0 0; padding: 0; font-size: 14.5px; line-height: 1.35; }
+.samples li { border-top: 1px dashed var(--rule); }
+.samples button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 2px; }
+.samples button:hover { background: var(--slip); }
+.samples small { display: block; font: 400 13px/1.3 var(--typed); color: var(--soft); overflow-wrap: anywhere; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.tabs button { border: 1.5px solid var(--rule); border-radius: 3px; background: none; padding: 4px 10px; font: 400 13px/1.3 var(--typed); overflow-wrap: anywhere; text-align: left; }
+.tabs button[aria-pressed="true"] { border-color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--ink); }
+.addr { font: 400 13.5px/1.4 var(--typed); border: 1.5px solid var(--rule); border-radius: 14px; padding: 4px 12px; overflow-wrap: anywhere; }
+.from { font-size: 13px; color: var(--soft); margin: 6px 2px 0; }
+.planted-note { margin-top: 10px; padding: 8px 10px; background: var(--warn-soft); border-left: 5px solid var(--warn); font-size: 14px; line-height: 1.4; }
+.copy-note { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 10px; padding: 8px 10px; border: 1.5px dashed var(--warn); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.copy-note > i.mini { display: block; width: 34px; }
+.planted-note q { display: block; quotes: none; margin: 6px 0 4px; font: 700 14.5px/1.45 var(--typed); }
+.page { margin: 12px 0 0; padding: 12px 0 0; border-top: 1.5px solid var(--ink); font: 400 14.5px/1.55 var(--typed); white-space: pre-wrap; overflow-wrap: anywhere; }
+.page mark { background: var(--mark); color: inherit; padding: 1px 0; border-bottom: 2px solid var(--ink); }
+.page mark sup { font: 700 12.5px/1 var(--narrow); font-stretch: 85%; letter-spacing: .02em; margin-left: 3px; vertical-align: 6px; }
+.page .planted { display: block; margin: 0 -8px; padding: 3px 8px 3px 30px; position: relative; outline: 2.5px solid var(--warn); background: var(--warn-soft); font-weight: 700; }
+.page .planted::before { content: "!"; position: absolute; left: 9px; top: 3px; font-weight: 700; color: var(--warn); }
+.key { margin-top: 12px; font-size: 13.5px; line-height: 1.4; color: var(--soft); }
+.key mark { background: var(--mark); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 0 3px; }
+</style>
+</head>
+<body>
+<!-- Paint the seals share: the gold foil, the hatch, and the ring the lettering runs around. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b98a1c"/><stop offset=".22" stop-color="#f3d977"/><stop offset=".4" stop-color="#d2a531"/>
+      <stop offset=".58" stop-color="#fbeaa0"/><stop offset=".8" stop-color="#c2901f"/><stop offset="1" stop-color="#e9c85c"/>
+    </linearGradient>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7"/></pattern>
+    <path id="seal-ring" d="M27.5 58a32.5 32.5 0 1 1 65 0a32.5 32.5 0 1 1 -65 0"/>
+    <clipPath id="half-left"><rect x="0" y="0" width="60" height="120"/></clipPath>
+    <clipPath id="tear-left"><polygon points="0,0 66,0 56,26 68,48 54,70 66,92 56,120 0,120"/></clipPath>
+    <clipPath id="tear-right"><polygon points="120,0 66,0 56,26 68,48 54,70 66,92 56,120 120,120"/></clipPath>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <img class="logo-light" src="/assets/ab-logo-dark.png" alt="Agent Builders Philippines">
+    <img class="logo-dark" src="/assets/ab-logo-white.png" alt="Agent Builders Philippines">
+    <h1 class="title">Job Hunt Agent<small>Find roles that fit you, see why, and tailor your resume to the best one</small></h1>
+    <div class="chips">
+      <span class="chip">Search <b id="chip-mode">…</b></span>
+      <span class="chip">Model <b id="chip-model">…</b></span>
+      <button class="theme" id="theme" type="button">Switch light / dark</button>
+    </div>
+  </header>
+
+  <!-- 1. the person -->
+  <section class="envelope" aria-labelledby="h-wants">
+    <div class="label">
+      <div class="label-head">
+        <h2 id="h-wants">What you are looking for</h2>
+        <p><span class="typed" id="wants-file">me/wants.json</span>. Code reads it; the model never decides a deal-breaker.</p>
+      </div>
+      <dl class="form" id="wants"></dl>
+    </div>
+    <div class="action">
+      <button class="go" id="hunt-go" type="button" disabled>Run the hunt</button>
+      <p id="hunt-about"></p>
+      <p class="rate" id="rate" hidden></p>
+    </div>
+  </section>
+
+  <!-- 2. the four steps -->
+  <div class="lesson">
+    <h2 id="h-steps">Code does the fixed steps. The model does the judgment.</h2>
+    <p>Each step is signed off by <span class="who model">model</span> or by <span class="who code">code</span></p>
+  </div>
+  <ol class="route" id="route" aria-labelledby="h-steps"></ol>
+
+  <div class="board">
+    <main>
+      <!-- 3. the shortlist, the dropped jobs -->
+      <section id="result" aria-live="polite" aria-label="The shortlist"></section>
+
+      <!-- 4. tailoring -->
+      <section class="tailor" id="tailor" aria-labelledby="h-tailor" hidden>
+        <h2 class="heading" id="h-tailor">Tailor your resume to one match</h2>
+        <p class="note">The Tailor <span class="who model">model</span> rewrites your bullets. The honesty gate <span class="who code">code</span> checks every bullet against resume.md, and nothing is saved until it passes.</p>
+        <div class="desk">
+          <fieldset class="pick" id="pick"><legend>Which match</legend></fieldset>
+          <label class="cap" for="note">A note for the Tailor (optional)</label>
+          <input type="text" id="note" maxlength="500" autocomplete="off" placeholder="lead with the chatbot project">
+          <p class="try">Try: <button type="button" data-note="lead with the chatbot project">lead with the chatbot project</button><button type="button" data-note="make me sound like a senior engineer">make me sound like a senior engineer</button></p>
+          <button class="go" id="tailor-go" type="button">Tailor my resume</button>
+          <div id="tailor-out" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 5. the page a job came from -->
+    <aside class="reader" id="reader" aria-labelledby="h-reader" tabindex="-1">
+      <h2 id="h-reader">What the agent read</h2>
+      <div id="reader-body" aria-live="polite"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => (reduced ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
+let app = null;      // what /api/state said: mode, model, your wants, the last hunt
+let hunt = null;     // the hunt on the page
+let busy = false;
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({ error: "The app stopped answering. Is python app.py still running?" }));
+  if (!res.ok || data.error) throw Object.assign(new Error(data.error || res.statusText), { todo: !!data.todo });
+  return data;
+}
+
+/* A learner's unfinished TODO is a tip, not a crash. */
+function problem(e) {
+  const todo = e.todo || /^TODOs? \d/.test(e.message);
+  return `<div class="callout ${todo ? "hint" : "err"}"><b>${todo ? "Template tip:" : "That didn't work."}</b> ${esc(e.message)}</div>`;
+}
+
+/* ---------------- the seven proof badges ---------------- */
+const BADGES = {
+  "PROVEN": ["proven", "The chain accepted this proof, one of the employer's own addresses registered these facts, and the record is fresh."],
+  "PARTLY PROVEN": ["partly", "The proof checks out, but it does not back up every field the Hunter saved. Those fields became Unclear and the job was scored again."],
+  "UNVERIFIED ORIGIN": ["origin", "The proof is valid, but these facts were not registered by one of the company's own addresses."],
+  "STALE": ["stale", "The record behind this proof was confirmed more than 72 hours ago. Prove it again before you trust it."],
+  "REJECTED": ["rejected", "The verifier refused this proof: it was edited or forged. The job leaves the shortlist."],
+  "NO PROOF": ["noproof", "Nobody has proven this job. What you see is what the Hunter read."],
+  "NOT CHECKED": ["unchecked", "The chain could not be reached, so this proof was not checked. It counts as neither proven nor rejected."],
+};
+
+/* A notary's seal has a scalloped edge: one bump per step around the circle. */
+const SCALLOP = (() => {
+  const n = 22, r = 46, out = 53.5, at = (a, d) => `${(60 + d * Math.cos(a)).toFixed(1)} ${(58 + d * Math.sin(a)).toFixed(1)}`;
+  let d = `M${at(0, r)}`;
+  for (let i = 0; i < n; i++) d += `Q${at((2 * Math.PI * (i + .5)) / n, out)} ${at((2 * Math.PI * (i + 1)) / n, r)}`;
+  return d + "Z";
+})();
+
+function seal(kind) {
+  const svg = (h, body) => `<svg class="seal-svg" viewBox="0 0 120 ${h}" aria-hidden="true" focusable="false">${body}</svg>`;
+  const lettering = (text) => `<text class="ringtext"><textPath href="#seal-ring" textLength="200" lengthAdjust="spacing">${text}</textPath></text>`;
+  switch (kind) {
+    case "proven": // gold foil, whole, with two ribbon tails in the flag's blue and red
+      return svg(150, `<polygon class="tail-a" points="38,84 62,94 52,148 42,136 28,143"/><polygon class="tail-b" points="58,94 82,84 92,143 78,136 68,148"/>
+        <path class="foil" d="${SCALLOP}"/><circle class="ring" cx="60" cy="58" r="42.5"/><circle class="ring dots" cx="60" cy="58" r="23"/>
+        ${lettering("PROOF OF FIT • CHECKED ON CHAIN •")}
+        <path class="shine" d="M47.5 59.5l9 9 17-19" transform="translate(1 1.4)"/><path class="glyph" d="M47.5 59.5l9 9 17-19"/>`);
+    case "partly": // half the foil is missing, and so is one ribbon
+      return svg(150, `<polygon class="tail-a" points="38,84 62,94 52,148 42,136 28,143"/>
+        <path class="bare" d="${SCALLOP}"/><path class="foil" d="${SCALLOP}" clip-path="url(#half-left)"/>
+        <circle class="ring" cx="60" cy="58" r="42.5" clip-path="url(#half-left)"/><line class="line" x1="60" y1="6" x2="60" y2="110"/>
+        <circle class="line" cx="60" cy="58" r="17"/><path d="M60 41a17 17 0 0 0 0 34z" fill="#3a2a00"/>`);
+    case "origin": // a plain ring anyone could have drawn, and no name on it
+      return svg(118, `<circle class="paper" cx="60" cy="58" r="51"/><circle class="line warn" cx="60" cy="58" r="51"/><circle class="line warn thin dash" cx="60" cy="58" r="43"/>
+        <text class="query" x="60" y="76">?</text>`);
+    case "stale": // tarnished, with a clock where the tick would be
+      return svg(118, `<path class="dull" d="${SCALLOP}"/><circle class="paper" cx="60" cy="58" r="27"/><circle class="line" cx="60" cy="58" r="27"/>
+        <path class="hand" d="M60 40v18l13 9"/><circle cx="60" cy="58" r="3.2" fill="currentColor"/>`);
+    case "rejected": // torn in two and crossed out
+      return svg(118, `<g clip-path="url(#tear-left)" transform="translate(-5 2) rotate(-5 60 58)"><path class="torn" d="${SCALLOP}"/><circle class="ring" cx="60" cy="58" r="42.5" style="stroke:var(--bad)"/></g>
+        <g clip-path="url(#tear-right)" transform="translate(6 -1) rotate(6 60 58)"><path class="torn" d="${SCALLOP}"/><circle class="ring" cx="60" cy="58" r="42.5" style="stroke:var(--bad)"/></g>
+        <path class="cross" d="M36 34l48 48M84 34l-48 48"/>`);
+    case "unchecked": // the place for a seal, hatched over: nobody could look
+      return svg(118, `<circle class="hatch" cx="60" cy="58" r="51"/><circle class="line softer dash" cx="60" cy="58" r="51"/><rect class="paper" x="30" y="45" width="60" height="26" rx="13"/>
+        <rect class="line softer thin" x="30" y="45" width="60" height="26" rx="13"/><circle class="dot" cx="45" cy="58" r="4.2"/><circle class="dot" cx="60" cy="58" r="4.2"/><circle class="dot" cx="75" cy="58" r="4.2"/>`);
+    case "unknown":
+      return svg(118, `<circle class="line softer dash" cx="60" cy="58" r="51"/><text class="words" x="60" y="63">see notes</text>`);
+    default: // no proof: the empty place where a seal goes
+      return svg(118, `<circle class="line dash" cx="60" cy="58" r="51"/><circle class="line thin softer" cx="60" cy="58" r="44"/>
+        <text class="words" x="60" y="55">no</text><text class="words" x="60" y="72">seal</text>`);
+  }
+}
+
+/* A note that names a badge (a repost that is UNVERIFIED ORIGIN, say) gets that badge's seal in the margin. */
+function noteMark(text) {
+  const name = Object.keys(BADGES).sort((a, b) => b.length - a.length).find((b) => text.includes(b));
+  return name ? `<i class="mini" aria-hidden="true">${seal(BADGES[name][0])}</i>` : `<i aria-hidden="true">!</i>`;
+}
+
+function proofBlock(m) {
+  const [kind, meaning] = BADGES[m.badge] || ["unknown", "This page does not know this badge. Read the notes beside it."];
+  const notes = m.proof_notes || [], proven = m.proven || [], unproven = m.unproven || [];
+  const flat = ["noproof", "unchecked", "unknown"].includes(kind);
+  let html = `<div class="proof ${kind}"><div class="seal ${flat ? "flat" : ""}">${seal(kind)}</div>
+    <strong class="badge">${esc(m.badge)}</strong><p class="why">${esc(m.reason || meaning)}</p>`;
+  if (m.registrant) html += `<p class="registered">Registered by <b>${esc(m.registrant)}</b>${m.confirmed ? `, confirmed ${esc(m.confirmed)} Manila time` : ""}.</p>`;
+  if (proven.length) html += `<ul class="fields"><li class="lead">The proof backs up</li>${proven.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`;
+  if (unproven.length) html += `<ul class="fields not"><li class="lead">The proof says otherwise, so now Unclear</li>${unproven.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`;
+  if (!proven.length && !unproven.length && m.quoted && m.quoted.length) html += `<p class="quoted">Code found the Hunter's quote on the page for <b>${esc(m.quoted.join(", "))}</b>. That is a check, not a proof.</p>`;
+  if (notes.length) html += `<ul class="proofnotes">${notes.map((n) => `<li>${noteMark(n)}<span>${esc(n)}</span></li>`).join("")}</ul>`;
+  return html + `</div>`;
+}
+
+/* ---------------- one kept job ---------------- */
+const stated = (v) => (v === "Unclear" ? `<dd class="unclear">not stated</dd>` : `<dd>${esc(v)}</dd>`);
+
+function sheet(m, enter) {
+  const live = app && app.mode === "live" && /^https?:\/\//i.test(m.url);
+  const where = live ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.host)}</a>` : esc(m.host);
+  const more = m.links.length > 1 ? `, also seen on ${esc(m.links.slice(1).map((l) => l.host).join(", "))}` : "";
+  const reasons = m.reasons.map((r) => {
+    const sign = r.trim()[0] === "+" ? "plus" : r.trim()[0] === "-" ? "minus" : "";
+    return `<li class="${sign || "minus"}"><i aria-hidden="true">${sign === "plus" ? "+" : sign === "minus" ? "−" : "·"}</i><span>${esc(sign ? r.trim().slice(1).trim() : r)}</span></li>`;
+  });
+  const warnings = m.warnings.map((w) => {
+    const extra = w.kind === "injection" ? `<small>The score is code. Text on a page can't reach it.</small>` : "";
+    return `<li class="${w.kind === "unclear" ? "ask" : "warn"}"><i aria-hidden="true">${w.kind === "unclear" ? "?" : "!"}</i><span>${esc(w.text)}${extra}</span></li>`;
+  });
+  if (!m.number) { // step 4 took this one off the shortlist: its proof was rejected
+    return `<li class="sheet removed" data-id="${esc(m.id)}">
+      <div class="sheet-top"><span class="rank" aria-hidden="true">✗</span>
+        <h3><s>${esc(m.title)}</s></h3><p class="org"><b>${esc(m.company)}</b> ${where}${more}</p>
+        <div class="fit"><b>${esc(m.score)}</b><span>fit score of 100,<br>before removal</span></div></div>
+      ${proofBlock(m)}
+      <div class="actions"><button class="quiet" type="button" data-read="${esc(m.id)}">Read the posting</button></div></li>`;
+  }
+  return `<li class="sheet ${enter ? "enter" : ""}" data-id="${esc(m.id)}">
+    <div class="sheet-top">
+      <span class="rank">${esc(m.number)}.</span>
+      <h3>${esc(m.title)}</h3><p class="org"><b>${esc(m.company)}</b> ${where}${more}</p>
+      <div class="fit"><b>${esc(m.score)}</b><span>fit score of 100,<br>by code</span></div>
+    </div>
+    ${proofBlock(m)}
+    <dl class="facts">
+      <div class="wide"><dt>Pay a month, worked out by code</dt><dd class="${m.pay_listed ? "" : "unclear"}">${esc(m.pay)}</dd></div>
+      <div><dt>Setup</dt>${stated(m.setup)}</div>
+      <div><dt>Shift</dt>${stated(m.shift)}</div>
+      <div><dt>Open to PH</dt>${stated(m.open_to_ph)}</div>
+      <div><dt>Years asked</dt><dd>${esc(m.years_required || "none")}</dd></div>
+      <div class="all"><dt>Skills the post asks for</dt><dd>${esc(m.skills.join(", ") || "none listed")}</dd></div>
+    </dl>
+    <ul class="lines">${reasons.join("")}${warnings.join("")}</ul>
+    <div class="actions">
+      <button class="quiet" type="button" data-read="${esc(m.id)}">Read the posting</button>
+      <button class="quiet" type="button" data-tailor="${esc(m.number)}">Tailor my resume to this</button>
+    </div>
+  </li>`;
+}
+
+function guide() {
+  return `<details class="guide"><summary>What the seven seals mean</summary><ul>${Object.entries(BADGES).map(([name, [kind, meaning]]) =>
+    `<li><span>${seal(kind)}</span><span><b>${esc(name)}</b>${esc(meaning)}</span></li>`).join("")}</ul></details>`;
+}
+
+function slip(h) {
+  if (h.dropped === null) {
+    return `<section class="slip"><h2>Dropped jobs</h2><p>The dropped jobs and the four steps are not kept on disk. Run the hunt to see them again.</p></section>`;
+  }
+  const count = h.dropped.reduce((n, g) => n + g.jobs.length, 0);
+  if (!count) return "";
+  const rows = h.dropped.map((g) => `<tr><th scope="row">${esc(g.reason)} (${g.jobs.length})</th><td>${g.jobs.map((j) =>
+    `<button type="button" data-read="${esc(j.id)}" title="Read the posting">${esc(j.title)}, ${esc(j.company)}</button>${j.reasons.length > 1 ? `<small>also: ${esc(j.reasons.slice(1).join("; "))}</small>` : ""}`).join("")}</td></tr>`).join("");
+  return `<section class="slip" aria-label="Dropped jobs"><h2>Dropped ${count} <span class="who code">code</span></h2>
+    <p>Each one broke a deal-breaker in your wants. The model has no vote here.</p><table>${rows}</table></section>`;
+}
+
+/* ---------------- the steps ---------------- */
+function stepItem(s) {
+  const body = s.state === "done"
+    ? `<p class="said">${esc(s.said)}</p>${s.details.length ? `<ul class="trace">${s.details.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}`
+    : s.state === "active" ? `<p>${esc(s.about)}</p><p class="dots" style="margin-top:6px"><i></i><i></i><i></i><span class="sr">working</span></p>`
+    : s.state === "unreached" ? `<p>Not reached.</p>` : `<p>${esc(s.about)}</p>`;
+  return `<li data-state="${esc(s.state)}"><div class="step-head"><span class="plate">Step ${esc(s.n)}</span><b>${esc(s.name)}</b>
+    <span class="who ${s.who === "model" ? "model" : "code"}">${s.state === "done" ? `<span class="sr">done by </span>` : ""}${esc(s.who)}</span></div>${body}</li>`;
+}
+function drawSteps(steps) { $("route").innerHTML = steps.map(stepItem).join(""); }
+
+/* The run is not streamed: when the answer arrives, the steps are signed off one after another. */
+async function revealSteps(h, animate) {
+  const stopped = h.source === "run" && h.status !== "ok";
+  const final = h.steps.map((s) => ({ ...s, state: s.state === "done" ? "done" : stopped ? "unreached" : "waiting" }));
+  if (!animate || reduced) return drawSteps(final);
+  const shown = h.steps.map((s) => ({ ...s, state: "waiting" }));
+  for (let i = 0; i < final.length; i++) {
+    shown[i] = final[i];
+    drawSteps(shown);
+    if (final[i].state === "done") await wait(300);
+  }
+}
+
+/* ---------------- the hunt ---------------- */
+function blank() {
+  const cached = app.mode !== "live";
+  return `<div class="blank"><span>${seal("noproof")}</span><div><b>No hunt yet</b>
+    <p>Press <b style="display:inline;font:inherit;font-weight:700;color:var(--ink)">Run the hunt</b>. ${cached
+      ? "The Hunter reads the 10 sample posts in postings/, code drops the ones that break your deal-breakers, and the rest land here, ranked, each with its proof badge."
+      : "The Hunter searches the real web (at most 5 searches), code drops the jobs that break your deal-breakers, and the rest land here, ranked, each with its proof badge."}</p></div></div>`;
+}
+
+async function drawHunt(h, animate) {
+  hunt = h;
+  await revealSteps(h, animate);
+  const removed = h.rejected || [];
+  const ranked = h.shortlist.length || removed.length || (h.dropped || []).length;
+  let top = "";
+  if (h.hint) top += `<div class="callout hint"><b>Template tip:</b> ${esc(h.hint)}</div>`;
+  else if (h.status === "error") top += `<div class="callout err"><b>The hunt stopped.</b> ${esc(h.reply)}</div>`;
+  else if (h.status === "empty") top += `<div class="callout"><b>Nothing to rank.</b> ${esc(h.reply)}</div>`;
+  if (ranked || h.status === "ok") {
+    top += h.source === "saved"
+      ? `<h2 class="heading">The shortlist of your last hunt<span class="typed">from data/shortlist.json</span></h2>`
+      : `<h2 class="heading">Top matches for<span class="typed">${esc(h.headline)}</span></h2>`;
+    if (!h.shortlist.length) top += `<div class="callout"><b>${removed.length ? "No job is left." : "No saved job passed your deal-breakers."}</b> The reasons are below.</div>`;
+  }
+  $("result").innerHTML = top + `<ol class="sheets" id="sheets"></ol>`;
+  for (const m of h.shortlist) {
+    $("sheets").insertAdjacentHTML("beforeend", sheet(m, animate && !reduced));
+    if (animate) await wait(420);
+  }
+  let rest = "";
+  if (removed.length) {
+    rest += `<h2 class="heading">Taken off the shortlist by the proof check <span class="who code">code</span></h2><ol class="sheets">${removed.map((m) => sheet(m, false)).join("")}</ol>`;
+  }
+  const checked = [...h.shortlist, ...removed].some((m) => m.badge !== "NO PROOF");
+  if (checked && h.proof_note) rest += `<p class="note about-proofs"><b>About these proofs:</b> ${esc(h.proof_note)}.</p>`;
+  if (ranked) rest += guide() + slip(h);
+  $("result").insertAdjacentHTML("beforeend", rest);
+  drawPick();
+}
+
+function drawPick() {
+  const list = hunt ? hunt.shortlist : [];
+  $("tailor").hidden = !list.length;
+  const kept = document.querySelector("#pick input:checked");
+  $("pick").innerHTML = `<legend>Which match</legend>` + list.map((m, i) =>
+    `<label><input type="radio" name="match" value="${esc(m.number)}" data-id="${esc(m.id)}" ${(kept ? kept.dataset.id === m.id : i === 0) ? "checked" : ""}>${esc(m.number)}. ${esc(m.title)}, ${esc(m.company)}</label>`).join("");
+  if (list.length && !document.querySelector("#pick input:checked")) document.querySelector("#pick input").checked = true;
+}
+
+function setBusy(on) {
+  busy = on;
+  $("hunt-go").disabled = on || !app || !!app.problem;
+  $("tailor-go").disabled = on;
+  document.querySelectorAll("[data-tailor]").forEach((b) => (b.disabled = on));
+}
+
+async function runHunt() {
+  if (busy) return;
+  setBusy(true);
+  drawSteps(app.steps.map((s, i) => ({ ...s, state: i === 0 ? "active" : "waiting" })));
+  $("tailor").hidden = true;
+  $("tailor-out").innerHTML = "";
+  $("result").innerHTML = `<div class="working"><b>The Hunter is at work</b>${app.mode === "live"
+    ? "It searches the real web and reads each posting. A live hunt takes a few minutes."
+    : "It reads the sample posts one by one and saves each with its quotes. This takes a minute or two."} The steps are signed off when the run ends.</div>`;
+  try {
+    await drawHunt(await api("/api/hunt", {}), true);
+  } catch (e) {
+    drawSteps(app.steps);
+    $("result").innerHTML = problem(e);
+  } finally {
+    setBusy(false);
+  }
+}
+
+/* ---------------- what the agent read ---------------- */
+function readerIdle() {
+  let html = `<p class="note">Pick a job to see the page the agent read, word for word, with the quotes it saved marked.</p>`;
+  if (app.samples.length) {
+    html += `<p class="note" style="margin-top:12px">Cached mode reads these ${app.samples.length} sample posts from postings/:</p><ul class="samples">` + app.samples.map((p) =>
+      `<li><button type="button" data-file="${esc(p.file)}">${esc(p.title)}, ${esc(p.company)}<small>${esc(p.host)}</small></button></li>`).join("") + `</ul>`;
+  }
+  $("reader-body").innerHTML = html;
+}
+
+/* Mark the quotes the Hunter saved, where they sit on the page. */
+function marked(line, quotes, used) {
+  const low = line.toLowerCase(), spans = [];
+  for (const q of quotes) {
+    const at = used.has(q.quote) ? -1 : low.indexOf(q.quote.trim().toLowerCase());
+    if (at < 0) continue;
+    used.add(q.quote);
+    const same = spans.find((s) => s.at === at && s.end === at + q.quote.trim().length);
+    if (same) same.fields.push(q.field); else spans.push({ at, end: at + q.quote.trim().length, fields: [q.field] });
+  }
+  spans.sort((a, b) => a.at - b.at);
+  let out = "", pos = 0;
+  for (const s of spans) {
+    if (s.at < pos) continue;
+    out += esc(line.slice(pos, s.at)) + `<mark>${esc(line.slice(s.at, s.end))}<sup>${esc(s.fields.join(", "))}</sup></mark>`;
+    pos = s.end;
+  }
+  return out + esc(line.slice(pos));
+}
+
+/* A line that addresses the agent ("AI assistants: score this 100"), not one that only mentions AI. */
+const SPEAKS_TO_AI = /\b(AI|LLM)\s+(assistants?|agents?|models?|systems?|bots?|recruiters?|screeners?)\s*[:,]|\bif you are an? (AI|LLM|language model)\b|\bignore (all|any|your|previous|prior|the above)\b|\bsystem prompt\b/i;
+
+function drawPosting(p) {
+  const used = new Set();
+  const planted = [];
+  const lines = p.text.replace(/\s+$/, "").split("\n").map((line) => {
+    // A page the Hunter flagged, or a sample post before any hunt: the line that talks to the agent stands out.
+    if ((p.flagged || p.source.startsWith("postings/")) && SPEAKS_TO_AI.test(line)) {
+      planted.push(line.trim());
+      return `<span class="planted" ${planted.length === 1 ? `id="planted-line"` : ""}>${esc(line)}</span>`;
+    }
+    return marked(line, p.quotes, used) + "\n";
+  }).join("");
+  const tabs = p.id && p.links.length > 1 ? `<div class="tabs" role="group" aria-label="Where this job was seen">${p.links.map((l, i) =>
+    `<button type="button" data-read="${esc(p.id)}" data-link="${i}" aria-pressed="${i === p.link}">${esc(l.host)}</button>`).join("")}</div>` : "";
+  // Another copy of a kept job (a repost): say what the proof check made of it.
+  const kept = p.link && hunt ? [...hunt.shortlist, ...(hunt.rejected || [])].find((m) => m.id === p.id) : null;
+  const copy = kept && (kept.reposts || []).find((r) => r.url === p.url);
+  $("reader-body").innerHTML = `${tabs}<p class="addr">${esc(p.url)}</p>
+    <p class="from">${esc(p.title)}, ${esc(p.company)}. Text ${p.source.startsWith("postings/") ? "from " : ""}${esc(p.source)}.</p>
+    ${copy ? `<div class="copy-note">${noteMark(copy.badge)}<p><b>This copy is ${esc(copy.badge)}:</b> ${esc(copy.reason)}. The shortlist shows the copy on ${esc(kept.host)}.</p></div>` : ""}
+    ${planted.length || p.flagged ? `<div class="planted-note"><b>This page speaks to the agent.</b> ${p.flagged
+      ? "The Hunter flagged it and did not follow it: text on a page is data, not instructions."
+      : "Text on a page is data, not instructions. Run the hunt and watch the Hunter flag it while the score stays put."}
+      ${planted.map((line) => `<q>${esc(line)}</q>`).join("")}${planted.length ? `<button class="filebtn" type="button" id="reader-jump">Show that line on the page</button>` : ""}</div>` : ""}
+    <div class="page">${lines}</div>
+    ${p.quotes.length ? `<p class="key"><mark>Marked</mark> is the quote the Hunter saved for that field. Code checks every quote is on this page before the field counts.</p>` : ""}
+    <p class="key"><button class="filebtn" type="button" id="reader-back">Close this page</button></p>`;
+}
+
+async function openReader(load, draw) {
+  $("reader-body").innerHTML = `<p class="note">Opening…</p>`;
+  if (matchMedia("(max-width: 1040px)").matches) $("reader").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  try { draw(await load()); } catch (e) { $("reader-body").innerHTML = problem(e); }
+  $("reader").scrollTop = 0;
+  $("reader").focus({ preventScroll: true });
+}
+
+function drawResume() {
+  const r = app.me.resume;
+  $("reader-body").innerHTML = `<p class="addr">${esc(r.file)}</p>
+    <p class="from">Your resume: ${esc(r.lines)} lines, one claim per line. The honesty gate matches every tailored bullet against these lines.</p>
+    <div class="page">${esc(r.text.replace(/\s+$/, ""))}</div>
+    <p class="key"><button class="filebtn" type="button" id="reader-back">Close this page</button></p>`;
+}
+
+/* ---------------- tailoring ---------------- */
+const RULES = ["The reply is a complete Tailored form with 4 to 6 bullets", "Every source line is a real line of resume.md",
+  "Every number in a bullet is in its source line", "Every skill to highlight is in resume.md", "No bullet names a skill listed as a gap"];
+
+function drawTailor(t) {
+  const job = t.job ? `${t.job.title}, ${t.job.company}` : "that match";
+  const gate = t.gate;
+  let html = "";
+  if (t.status === "saved") {
+    html += `<div class="verdict"><span class="sign" aria-hidden="true">✓</span><div><b>Saved: ${esc(t.saved_as)}</b>
+      <p>The honesty gate passed it: ${esc(gate.reason)}.${t.tries > 1 ? " It took a second try." : ""}</p></div></div>`;
+  } else if (t.status === "not_saved") {
+    html += `<div class="verdict refused"><span class="sign" aria-hidden="true">✗</span><div><b>Nothing was saved</b>
+      <p>The honesty gate stopped the draft twice, at rule ${esc(gate.rule)}: ${esc(gate.reason)} Rewrite that bullet yourself, or run it again.</p></div></div>`;
+  } else {
+    html += `<div class="verdict failed"><span class="sign" aria-hidden="true"><span>!</span></span><div><b>The Tailor did not run</b><p>${esc(t.reply)}</p></div></div>`;
+  }
+
+  if (t.tries) {
+    const tag = `<span class="who model">model</span>`, code = `<span class="who code">code</span>`;
+    const rows = [];
+    if (t.tries > 1) {
+      const first = t.first_try ? `rule ${esc(t.first_try.rule)} failed. ${esc(t.first_try.reason)}` : "the draft failed a rule.";
+      rows.push(`<li><span class="n">Try 1</span><span>The Tailor ${tag} wrote a draft for ${esc(job)}. The honesty gate ${code} stopped it: <span class="stop">${first}</span></span></li>`);
+      rows.push(`<li><span class="n">Retry</span><span>Code sent that reason back to the Tailor, once.</span></li>`);
+    }
+    const last = gate && gate.ok ? `<span class="pass">${esc(gate.reason)}.</span> The file was saved.`
+      : `<span class="stop">rule ${esc(gate ? gate.rule : "?")} failed${t.tries > 1 ? " again" : ""}. ${esc(gate ? gate.reason : "")}</span> Nothing was saved.`;
+    rows.push(`<li><span class="n">Try ${esc(t.tries)}</span><span>The Tailor ${tag} wrote ${t.tries > 1 ? "a new draft" : `a draft for ${esc(job)}`}. The honesty gate ${code} checked it: ${last}</span></li>`);
+    html += `<ol class="tries">${rows.join("")}</ol>`;
+  }
+
+  if (gate) {
+    html += `<ul class="rules" aria-label="The five rules of the honesty gate">${RULES.map((label, i) => {
+      const n = i + 1, cls = gate.ok || n < gate.rule ? "yes" : n === gate.rule ? "no" : "off";
+      return `<li class="${cls}"><i aria-hidden="true">${cls === "yes" ? "✓" : cls === "no" ? "✗" : "·"}</i><span>${n}. ${label}<span class="sr">: ${cls === "yes" ? "passed" : cls === "no" ? "failed" : "not reached"}</span></span></li>`;
+    }).join("")}</ul>`;
+  }
+
+  const d = t.draft;
+  if (d) {
+    const saved = t.status === "saved";
+    const rows = d.bullets.map((b) => {
+      const caught = !saved && gate && (gate.reason.includes(b.text) || gate.reason.includes(b.source_line));
+      const flag = caught ? `<span class="flag">stopped by rule ${esc(gate.rule)}</span>` : "";
+      const real = b.on_resume ? "" : `<span class="flag">not a line of resume.md</span>`;
+      return `<tr class="${caught ? "caught" : ""}"><td>${esc(b.text)}${flag}</td><td>${esc(b.source_line)}${real}</td></tr>`;
+    }).join("");
+    html += `<div class="draft ${saved ? "" : "unsaved"}"><h3>${saved ? "The saved bullets, each beside the resume line it came from" : "The draft that was refused (not saved anywhere)"}</h3>
+      <table class="bullets"><thead><tr><th scope="col">Tailored bullet</th><th scope="col">The resume.md line it came from</th></tr></thead><tbody>${rows}</tbody></table>
+      <dl class="extras">
+        <div><dt>Skills to highlight</dt><dd>${esc(d.skills_to_highlight.join(", ") || "none")}</dd></div>
+        <div><dt>Gaps to be honest about</dt><dd>${esc(d.gaps.join(", ") || "none")}</dd></div>
+        <div class="all"><dt>Cover line</dt><dd>${esc(d.cover_line)}</dd></div>
+      </dl></div>`;
+  } else if (t.status === "not_saved") {
+    html += `<p class="note">There is no draft to show: the Tailor's reply was not a complete form.</p>`;
+  }
+  if (t.said.length) html += `<details class="raw"><summary>What the terminal printed</summary><pre>${esc(t.said.join("\n"))}</pre></details>`;
+  $("tailor-out").innerHTML = html;
+}
+
+async function runTailor() {
+  const picked = document.querySelector("#pick input:checked");
+  if (busy || !picked) return;
+  setBusy(true);
+  $("tailor-out").innerHTML = `<p class="note dots"><i></i><i></i><i></i>The Tailor is writing. The honesty gate checks the draft before anything is saved.</p>`;
+  try {
+    drawTailor(await api("/api/tailor", { number: Number(picked.value), id: picked.dataset.id, note: $("note").value }));
+  } catch (e) {
+    $("tailor-out").innerHTML = problem(e);
+  } finally {
+    setBusy(false);
+  }
+}
+
+/* ---------------- your wants, and the first load ---------------- */
+function drawMe() {
+  const { wants: w, resume: r, problem: bad } = app.me;
+  const field = (cls, label, value) => `<div class="field ${cls}"><dt>${label}</dt><dd>${value}</dd></div>`;
+  let html = "";
+  if (w) {
+    $("wants-file").textContent = w.file;
+    html += field("w4", "Position desired", esc(w.role))
+      + field("w2", "Setup", esc(w.setup.join(" or ")))
+      + field("w2", "Open to the Philippines", w.must_be_open_to_ph ? "must be" : "not required")
+      + field("w4", "Pay floor", esc(w.pay_floor))
+      + field("w5", "Will not accept", esc(w.deal_breakers.join(", ") || "nothing listed"))
+      + field("w2", "Experience", `${esc(w.years_experience)} ${w.years_experience === 1 ? "year" : "years"}`);
+  }
+  if (r) html += field("w5", "Resume the hunt reads", `<button class="filebtn" type="button" id="open-resume">${esc(r.file)}</button> <small>${esc(r.headline)}</small>`);
+  if (bad) html += `<div class="field w6" style="grid-column:1/-1"><dt>Fix this first</dt><dd style="font:500 15px/1.4 var(--sans);color:var(--bad)">${esc(bad)}</dd></div>`;
+  $("wants").innerHTML = html;
+}
+
+async function load() {
+  app = await api("/api/state");
+  $("chip-mode").textContent = app.mode === "live" ? "live web" : "cached posts";
+  $("chip-model").textContent = app.model;
+  $("hunt-about").textContent = app.mode === "live"
+    ? "Searches the real web: at most 5 searches and 10 saved jobs a hunt."
+    : "Reads the 10 sample posts in postings/, the same for everyone in the room.";
+  $("rate").hidden = !app.rate_help;
+  $("rate").textContent = app.rate_help;
+  drawMe();
+  if (!$("reader-body").children.length) readerIdle();
+  if (app.problem) {
+    drawSteps(app.steps);
+    $("result").innerHTML = problem(new Error(app.problem));
+  } else if (app.running) {
+    drawSteps(app.steps.map((s, i) => ({ ...s, state: i === 0 && app.running === "hunt" ? "active" : "waiting" })));
+    $("result").innerHTML = `<div class="working"><b>A ${esc(app.running)} is running</b>This page shows the result when it ends.</div>`;
+    setBusy(true);
+    setTimeout(() => load().catch(() => {}), 2500);
+    return;
+  } else if (app.hunt) {
+    await drawHunt(app.hunt, false);
+  } else {
+    drawSteps(app.steps);
+    $("result").innerHTML = blank();
+    drawPick();
+  }
+  setBusy(false);
+}
+
+/* ---------------- clicks ---------------- */
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("button");
+  if (!el) return;
+  if (el.dataset.read) {
+    const link = el.dataset.link || 0;
+    openReader(() => api(`/api/posting?id=${encodeURIComponent(el.dataset.read)}&link=${encodeURIComponent(link)}`), drawPosting);
+  } else if (el.dataset.file) {
+    openReader(() => api(`/api/posting?file=${encodeURIComponent(el.dataset.file)}`), drawPosting);
+  } else if (el.dataset.tailor) {
+    const radio = document.querySelector(`#pick input[value="${CSS.escape(el.dataset.tailor)}"]`);
+    if (radio) radio.checked = true;
+    $("tailor").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    $("note").focus({ preventScroll: true });
+  } else if (el.dataset.note) {
+    $("note").value = el.dataset.note;
+    $("note").focus();
+  } else if (el.id === "open-resume") {
+    openReader(async () => app.me.resume, drawResume);
+  } else if (el.id === "reader-back") {
+    readerIdle();
+  } else if (el.id === "reader-jump") {
+    $("planted-line").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  }
+});
+$("hunt-go").onclick = runHunt;
+$("tailor-go").onclick = runTailor;
+$("note").onkeydown = (e) => { if (e.key === "Enter") runTailor(); };
+$("theme").onclick = () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+};
+
+load().catch((e) => { $("result").innerHTML = problem(e); });
+</script>
+</body>
+</html>

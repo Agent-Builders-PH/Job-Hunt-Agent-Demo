@@ -1,0 +1,8 @@
+{
+  "chain_id": 101001000,
+  "rpc": "https://rpc.glassnet.prismo.network",
+  "explorer": "https://explorer.glassnet.prismo.network",
+  "verifier": null,
+  "registry": null,
+  "profile_commitment": "0x2712b0b4f74d4c184148e41dae65c4d367b223b531dc80c2fe231645168dffc4"
+}
