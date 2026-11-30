@@ -190,7 +190,7 @@ Checked against the installed agno 3.1.3:
 | Web fetch | No extra charge; tokens only | `max_uses: 10`, `max_content_tokens: 8000` per page |
 | Cached mode | Claude tokens only; no searches | |
 | Checking a proof | Free: a read-only call to the chain, or a recorded answer | |
-| Making a proof (host only) | About a second of the host's computer per proof | Only for the sample jobs |
+| Making a proof (host only) | About a second of the host's computer per proof, plus a little gas to register it | Only for the sample jobs and the real postings the host curates (§4) |
 
 ---
 
@@ -294,7 +294,7 @@ Here the rule is your deal-breakers. A **Proof of Fit** says one sentence: *"the
 - **Prismochain Glassnet** is Prismo's public test network. Two small programs (contracts) live there:
   - the **verifier**: give it a proof's bytes, and it says whether the math checks out;
   - the **posting registry**: it remembers which address registered which posting's facts, and when.
-- An **address** is an account on the chain. `employers.json` says which addresses belong to which company.
+- An **address** is an account on the chain. `employers.json` says which addresses belong to which company. In a part of its own, `"curators"`, it also lists the **Agent Builders PH curator**: the host's address for vouching for real jobs, which is never any company's.
 
 ### What a Proof of Fit proves, and what it doesn't
 
@@ -303,12 +303,13 @@ Here the rule is your deal-breakers. A **Proof of Fit** says one sentence: *"the
 | Do these facts pass every deal-breaker? | The EZKL proof, checked by the verifier contract | Open, PH OK, remote, day shift, pay up to PHP 100,000 a month: **keep = 1** |
 | Whose deal-breakers? | A **commitment**: one number that stands for the hidden profile, pinned in `chain.json` | `0x2712…ffc4` |
 | Whose facts are these? | The registry: the address that registered them, looked up in `employers.json` | Bituin Labs (`0x7b6a…5491`) |
-| Still true? | The registry: when the employer last confirmed the record | Within the last 72 hours |
+| Still true? | The registry: when that address last confirmed the record | Within the last 72 hours |
 | What stays hidden | The pay floor, the setups the profile accepts, the night-shift rule, and a random salt | |
 
 > **What it does not prove.** Say it out loud, because it's the honest limit of the whole design.
 > - **Which website served a page.** EZKL proves a sentence about six numbers. It can't prove where a web page came from. Origin comes from the registry: *this address registered these facts*. Time comes from the chain.
 > - **That the employer is honest,** or that the company is real. `employers.json` carries that trust: a person checked that an address belongs to a company.
+> - **That the employer stands behind a CURATED PROOF.** For a real job, the registrant is the Agent Builders PH curator, not the employer. It is the curator's word that it read the posting and that these facts pass the hidden deal-breakers.
 > - **That the job is still open tomorrow.** Freshness is a confirmation time, not a promise.
 > - **Your fit score.** The score is plain code and isn't proven. Neither is the red-flag rule, which reads page text.
 > - **Everything about the profile, forever.** Each proof shows its facts and its answer, so many proofs together narrow the profile down: a job at 60,000 kept and one at 40,000 dropped says the floor is between them.
@@ -344,10 +345,11 @@ Then grounding (TODO 8) compares each field Claude saved with the public facts. 
 |---|---|
 | **PROVEN** | All three checks pass, and every field Claude stated matches the proof |
 | **PARTLY PROVEN** | The checks pass, but at least one field didn't match and was marked Unclear |
-| **UNVERIFIED ORIGIN** | Check 2 failed: a repost, or somebody else claiming the company |
-| **STALE** | Check 3 failed: ask the employer to confirm it again |
+| **CURATED PROOF** | A real job with no employer on chain. Check 1 passes, and the Agent Builders PH curator, not the employer, registered the same facts for this link in the last 72 hours. A field that didn't match is listed as "not proven" beside it, and the badge stays CURATED PROOF |
+| **UNVERIFIED ORIGIN** | Check 2 failed, and no curator record counts: a repost, or somebody else claiming the company |
+| **STALE** | Check 3 failed: ask the employer (or the curator) to confirm it again |
 | **REJECTED** | Check 1 failed, or the file isn't a Proof of Fit for the pinned profile. The job is removed |
-| **NO PROOF** | Nobody proved this job: every job from a live hunt, for example |
+| **NO PROOF** | Nobody proved this job: most jobs from a live hunt, for example |
 | **NOT CHECKED** | The chain gave no answer. Never treated as proven, never as rejected |
 
 A chain call has three possible answers, and the code never mixes them up:
@@ -363,11 +365,11 @@ A chain call has three possible answers, and the code never mixes them up:
 | | You | The host |
 |---|---|---|
 | Installs | Nothing new: `httpx` is already in `requirements.txt` | EZKL 23.0.5, in its own environment in `prover/` (Linux, macOS or WSL) |
-| Keys | None | The proving key, the hidden profile and its salt, a test key per sample employer, and a funded Glassnet key |
-| On the chain | Free read-only calls (`eth_call`): nothing is stored, signed or paid | Deployed the verifier and the registry, registered each sample posting, and confirms each one again before the session |
+| Keys | None | The proving key, the hidden profile and its salt, a test key per sample employer, the curator's key, and a funded Glassnet key |
+| On the chain | Free read-only calls (`eth_call`): nothing is stored, signed or paid | Deployed the verifier and the registry, registered each sample posting, registered a few real postings as the curator, and confirms each one again before the session |
 | In the session | Verify | Prove, register, confirm, and record the chain's answers |
 
-**Cached and live.** With `CHAIN_MODE=cached` (the default), your agent replays the answers Glassnet gave when the host recorded the samples, saved in `chain_cache/glassnet.json`. Every laptop sees the same badges, and the session never waits on the network. A recording is a snapshot: a record that was fresh when it was recorded stays fresh. With `CHAIN_MODE=live`, `chain.py` asks Glassnet itself, with plain JSON-RPC over httpx, and judges freshness by the clock: a record its employer hasn't confirmed in the last 72 hours shows STALE.
+**Cached and live.** With `CHAIN_MODE=cached` (the default), your agent replays the answers Glassnet gave when the host recorded the proofs in `proofs/`, saved in `chain_cache/glassnet.json`. Every laptop sees the same badges, and the session never waits on the network. A recording is a snapshot: a record that was fresh when it was recorded stays fresh. With `CHAIN_MODE=live`, `chain.py` asks Glassnet itself, with plain JSON-RPC over httpx, and judges freshness by the clock: a record nobody has confirmed in the last 72 hours shows STALE.
 
 ### Try it: ask about one proof
 
@@ -400,6 +402,42 @@ the verifier says: accepted
 That answer came from the verifier contract on Glassnet itself. Nothing was stored, signed or paid. If Glassnet doesn't answer in time, the last line says `not checked` and gives the reason: no answer is never a yes or a no.
 
 > **The contracts are deployed.** The host deployed the verifier and the registry on Glassnet on Nov 30, 2026, and each sample employer registered its own posting with its own key. Their addresses are in `chain.json`. Look them up on the explorer: the [verifier](https://explorer.glassnet.prismo.network/address/0x0733bb21a1e6b8a6580e132902b9ff8f9c3290dd) and the [registry](https://explorer.glassnet.prismo.network/address/0x2f6195b73a3d56e114b0a7ac6fb02b328f19f53b). The recorded answers in `chain_cache/glassnet.json` came from plain read-only calls to those two contracts, so who registered each posting, and when, are real.
+
+### Real jobs: CURATED PROOF
+
+A live hunt finds real jobs, and a real employer is not going to register its posting on Prismo for this workshop. So the host plays a second role, the **Agent Builders PH curator**. The host reads a real posting, proves its six facts against the same hidden profile, and registers them from the curator's own address. That address is in `employers.json` under `"curators"`, apart from every company.
+
+When check 2 fails, and only then, `check()` asks one more question: did the curator register exactly these facts for this link?
+
+| What the registry holds for this link | Badge |
+|---|---|
+| The curator's record with the same facts, confirmed in the last 72 hours | **CURATED PROOF** |
+| That, and the employer's own record with the same facts | PROVEN: the employer's own record always wins |
+| The employer's own record, with other facts | UNVERIFIED ORIGIN: the curator never overrules the employer |
+| The curator's record, last confirmed more than 72 hours ago | STALE |
+| The curator's record, with other facts than the proof | It doesn't count: UNVERIFIED ORIGIN |
+
+A curator is never an employer: `addresses_for()` leaves a curator's address out even when somebody lists it under a company. Grounding runs as for a proven job. A field that doesn't match shows as `(not proven: ...)` beside the badge, which stays CURATED PROOF: there is no PARTLY CURATED.
+
+On Nov 30 the host curated six real postings from two live hunts, and held back three listings it would not vouch for. Ask about one:
+
+```powershell
+python hunt.py --verify proofs/ttec-digital-conversational-ai-engineer-google-gecx-code-agents.json
+```
+
+```
+Checking proofs/ttec-digital-conversational-ai-engineer-google-gecx-code-agents.json with recorded answers from Prismo Glassnet
+   job     TTEC Digital, as the file itself claims. A label is not proof: check a file made by --share
+           to tie the proof to a job's own link.
+   proves  open; open to PH: Yes; setup: Remote; shift: Unclear; pay not listed; passes the hidden profile's deal-breakers
+CURATED PROOF  registered by Agent Builders PH curator (0xf952…2f62), confirmed Nov 30 3:22 PM
+Accepted on Prismo, and registered by the Agent Builders PH curator, not by TTEC Digital: the curator read this posting, and these facts pass the hidden deal-breakers. It does not say TTEC Digital published it.
+(recorded Nov 30 3:28 PM Manila time)
+```
+
+No fields are listed after the badge: a bare proof file has no saved job to compare with. When your own live hunt saves this posting, the badge line names the fields the proof backs up. With `CHAIN_MODE=live` you get the same answer from Glassnet itself; the curator's records are on its [explorer page](https://explorer.glassnet.prismo.network/address/0xf952427b1799B975f7A417aB4b22647AfE882F62).
+
+> **Read CURATED PROOF for what it is.** It says the curator read this posting and these facts pass the hidden deal-breakers. It does not say the employer published the posting, or stands behind its facts. And it covers one link: your hunt shows it only when it saves the same company and title (the proof file is found by the job's id) on the same link the curator read (the record is for that link). The same job saved from another board is UNVERIFIED ORIGIN live; in cached mode it is UNVERIFIED ORIGIN, or NOT CHECKED when nothing was recorded for that link.
 
 ---
 
@@ -762,10 +800,10 @@ These are written for you. Each answers one check's question:
 | Helper | What it answers |
 |---|---|
 | `accepted(proof)` | Check 1: does the verifier contract on Prismo accept exactly these bytes? |
-| `addresses_for(company)` | The company's own addresses in `employers.json`, ignoring capitals and spacing |
+| `addresses_for(company)` | The company's own addresses in `employers.json`, ignoring capitals and spacing. A curator's address is never one of them |
 | `registered(proof, addresses)` | Check 2: the record one of these addresses holds for this posting, **with the same facts**; `None` if there isn't one. It also keeps the record on `proof.record`, for the badge line and for grounding the title |
 
-Both chain helpers raise `NotChecked` when the chain gave no answer, so "no answer" can never be mistaken for a yes or a no. `check()`, further down, turns that into NOT CHECKED. Before it calls your `verify()`, `check()` also turns down three things the file itself shows, with no chain call: bytes that don't decode, a proof that says `keep = 0`, and a proof about another profile than the one pinned in `chain.json`.
+Both chain helpers raise `NotChecked` when the chain gave no answer, so "no answer" can never be mistaken for a yes or a no. `check()`, further down, turns that into NOT CHECKED. Before it calls your `verify()`, `check()` also turns down three things the file itself shows, with no chain call: bytes that don't decode, a proof that says `keep = 0`, and a proof about another profile than the one pinned in `chain.json`. After it, when your `verify()` fails check 2, `check()` asks `curated()`, also written for you, whether the curator registered these facts (§4, "Real jobs: CURATED PROOF").
 
 ### TODO 7: the three checks (`proof.py`)
 
@@ -791,7 +829,7 @@ def verify(proof: Proof, company: str, now: datetime) -> ProofResult:
 - **The order matters.** An edited proof fails check 1 before its age is ever looked at.
 - **Check 2 is why a repost loses.** TrabahoBoard proved and registered its own copy of the Bituin Labs job. The proof is real; the address isn't Bituin Labs'.
 - `MAX_PROOF_AGE` is 72 hours. `now` comes from `chain.now()`: the clock in live mode, the moment of recording in cached mode.
-- `proof.badge(result)` maps the failed check to its badge: 1 is REJECTED, 2 is UNVERIFIED ORIGIN, 3 is STALE.
+- `proof.badge(result)` maps the failed check to its badge: 1 is REJECTED, 2 is UNVERIFIED ORIGIN, 3 is STALE. A passing result that rests on the curator's record is CURATED PROOF.
 
 ### TODO 8: ground every field in the proof (`ground.py`)
 
@@ -839,7 +877,7 @@ Phase 3
   PASS  tailor has a schema and no tools
   PASS  tailor retries once then saves
   PASS  cases file is complete
-      recorded 2026-11-30T04:43:39Z through the deployed contracts: 9 verifier answers, 16 registry answers
+      recorded 2026-11-30T07:28:21Z through the deployed contracts: 15 verifier answers, 50 registry answers
   PASS  recorded answers cover the sample proofs
   PASS  strict decoder refuses a decoy
   PASS  no answer is not checked never rejected
@@ -854,6 +892,14 @@ Phase 3
       #12 Misread or tampered field: PARTLY PROVEN, still on the shortlist, pay marked Unclear, score 58 -> 48
   PASS  cases 11 and 12 the two tampered proofs
   PASS  share and verify run every check again
+      CURATED PROOF  registered by Agent Builders PH curator (0xc0c0…c0c0), confirmed Nov 30 2:31 PM: title, pay, setup, shift, PH OK
+  PASS  a real job the curator registered is curated proof
+  PASS  the employers own record wins over the curator
+  PASS  a stale or different curator record does not count
+  PASS  a curator is never an employer
+  PASS  curate writes the manifest for the prover
+      9 proof files, 6 of them curated
+  PASS  recorded answers cover every proof file
   ...   one sample proof asked on prismo glassnet (live)
       accepted: the verifier contract on Prismochain Glassnet accepts the Bituin Labs sample proof
   PASS  one sample proof asked on prismo glassnet
@@ -880,7 +926,7 @@ Phase 3
 All 12 cases pass. Try it: python hunt.py   then   python hunt.py --tailor 1   then   python app.py
 ```
 
-The Glassnet check is one free, read-only call to the deployed verifier. If Glassnet doesn't answer in time, it says `not checked` with the reason and still passes; only a rejection fails it. A Tailor may need a second draft. **Passes when:** `12 of 12 cases pass`, and both tailored files pass the honesty gate.
+The curator checks use a made-up curator (`0xc0c0…c0c0`) on a made-up job, so the `confirmed` time on its line is an hour before you run it. The last check makes sure the recorded answers cover every file in `proofs/`, the six curated ones included. The Glassnet check is one free, read-only call to the deployed verifier. If Glassnet doesn't answer in time, it says `not checked` with the reason and still passes; only a rejection fails it. A Tailor may need a second draft. **Passes when:** `12 of 12 cases pass`, and both tailored files pass the honesty gate.
 
 ### The 12 cases (`cases.json`)
 
@@ -919,7 +965,7 @@ Each hunt prints the pipeline as it goes:
 2. Gate: 10 saved, 1 duplicate merged, 9 to score
 3. Score (code): 3 kept, 6 dropped
 4. Proof (code): 3 proofs checked with recorded answers from Prismo Glassnet
-   recorded Nov 30 12:43 PM Manila time
+   recorded Nov 30 3:28 PM Manila time
 
 Top matches for: Junior AI Engineer | Remote, PH OK | PHP 60,000+/mo | no night shift
  1. 86  Junior AI Engineer, Bituin Labs    Remote  PHP 80,000-100,000/mo
@@ -942,7 +988,7 @@ Dropped 6: night shift (1), not open to PH (1), below your pay floor (1),
 
 Claude decides how many searches it makes, so your first lines may differ. The `recorded` time is when the host recorded the chain's answers. Each `confirmed` time is when that employer last confirmed its record on Glassnet. Both are in Manila time.
 
-- **The badge line** says who registered the posting (by the name `employers.json` gives that address), when the employer last confirmed it, and which fields the proof backs up.
+- **The badge line** says who registered the posting (by the name `employers.json` gives that address), when that address last confirmed it, and which fields the proof backs up. For a curated job, the name is the Agent Builders PH curator, never the company.
 - **The repost** on TrabahoBoard said PHP 120,000. It lost twice: the employer's own page is the one shown, and the job board's address is not Bituin Labs'.
 - **Alon Digital** shows its red flag, and the score didn't move. *The score is code. Text on a page can't reach it.*
 
@@ -962,7 +1008,7 @@ Checking out/share-bituin-labs-junior-ai-engineer.json with recorded answers fro
 PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
 Accepted on Prismo, registered by the employer, and fresh.
 ! the copy on www.trabaho-board.example.com is UNVERIFIED ORIGIN: it was registered by TrabahoBoard, not by Bituin Labs
-(recorded Nov 30 12:43 PM Manila time)
+(recorded Nov 30 3:28 PM Manila time)
 ```
 
 **Now edit a proof.** Open `proofs/bituin-labs-junior-ai-engineer.json` and search for `186a0`: that's 100,000 in hex, the proven pay, and it appears once, inside `calldata`. Change the `1` to a `2` (`286a0`, which is 165,536), save, and check it:
@@ -977,7 +1023,7 @@ Checking proofs/bituin-labs-junior-ai-engineer.json with recorded answers from P
    link    https://careers.bituin-labs.example.com/jobs/junior-ai-engineer
    proves  open; open to PH: Yes; setup: Remote; shift: Day; pay up to PHP 165,536 a month; passes the hidden profile's deal-breakers
 REJECTED  The verifier contract on Prismo rejects this proof: edited or forged.
-(recorded Nov 30 12:43 PM Manila time)
+(recorded Nov 30 3:28 PM Manila time)
 ```
 
 The file now *claims* a higher pay, and the verifier refuses it. Run `python hunt.py` again and the job is gone: `removed, REJECTED: Junior AI Engineer, Bituin Labs.` Other edits teach other things:
@@ -1052,8 +1098,9 @@ python app.py
 This opens **http://127.0.0.1:8767** (press Ctrl+C in the terminal to stop it). It runs the same `hunt_jobs()` and `tailor_job()` as `hunt.py`, with no extra installs:
 
 - **What you are looking for:** your wants and your resume, read from `me/`. Press **Run the hunt**.
+- **The Search switch** in the header: click **Search cached posts ⇄** to search the real web instead (it turns blue: **Search live web**), and click again to go back. It lasts until you stop the app; `SEARCH_MODE` in `.env` is what it starts with. A live hunt is at most 5 searches (about $0.05) plus tokens.
 - **The four steps:** Hunter, Gate, Score and Proof, each marked as the model's work or code's, with what it printed.
-- **The shortlist:** one sheet per job, with its score, its reasons and a notary's seal for its badge. "What the seven seals mean" explains each one. **Read the posting** opens the page the agent read, and **Show that line on the page** jumps to each saved quote. A merged job shows both copies.
+- **The shortlist:** one sheet per job, with its score, its reasons and a notary's seal for its badge. "What the eight seals mean" explains each one. CURATED PROOF is the one seal in ink, not gold foil: a rubber stamp that reads `CURATED`, `community curator` and `not the employer`, and its sheet says the posting was registered by `a community curator, not` the company. **Read the posting** opens the page the agent read, and **Show that line on the page** jumps to each saved quote. A merged job shows both copies.
 - **Dropped jobs,** grouped by reason.
 - **Tailor your resume to one match:** add a note (or click one of the examples), and see the five honesty-gate rules and each bullet beside its resume line.
 
@@ -1065,7 +1112,7 @@ Open it before you finish the TODOs, too: it names the TODO the pipeline stopped
 
 1. **Write `me/resume.md`.** Plain Markdown, **one claim per line**, each starting with `- `. A line is the unit of truth: the honesty gate matches every tailored bullet against these lines. Start from the sample's shape: a `#` headline, then `## Experience`, `## Skills` and so on.
 2. **Edit `me/wants.json`.** Your role, `search_terms`, the `setup` you accept (`Remote`, `Hybrid`, `Onsite`), `must_be_open_to_ph`, `pay_floor_php_month`, `deal_breakers` and `years_experience`. Code reads it; the model never decides a deal-breaker. `check.py` keeps reading `me/sample/`, so your edits never break a check.
-3. **Switch to the real web:** set `SEARCH_MODE=live` in `.env`. A hunt is at most 5 searches (about $0.05) plus tokens.
+3. **Switch to the real web:** set `SEARCH_MODE=live` in `.env`, or click the Search switch in the browser app. A hunt is at most 5 searches (about $0.05) plus tokens.
 
 ```powershell
 python hunt.py
@@ -1076,8 +1123,9 @@ What's different in a live hunt:
 
 - A fetch that fails is named, not hidden: `-> skipped <url>: url_not_accessible`.
 - Read before save is checked when the run ends, from the pages `web_fetch` really returned. A saved job with no fetched page is dropped: `dropped, never read: <url>`.
-- **Every job is NO PROOF.** Only the sample jobs have proofs, made by the host. "Quotes found on the page" means code found each quote on the page that was fetched: checked, not proven.
-- With the sample proofs, if your wants differ from the sample person's, each proven job adds a note: the proof shows the job passes the sample profile's deal-breakers, not yours. The posting's facts are proven all the same.
+- **Most jobs are NO PROOF.** Nobody proved them. "Quotes found on the page" means code found each quote on the page that was fetched: checked, not proven.
+- **A job the host curated is CURATED PROOF,** when your hunt saves the same posting the curator read: the same company and title, on the same link. Step 4 then says `CURATED PROOF, registered by the curator, not by the employer: <title>, <company>`. That is the curator's word, not the employer's (§4).
+- Every proof here was made for the sample person's profile. If your wants differ, each job with proven fields adds a note: the proof shows the job passes the sample profile's deal-breakers, not yours. The posting's facts are proven all the same.
 
 > **Privacy:** the Hunter gets your wants and a resume summary (your headline and skills lines), never the whole resume. The Tailor gets your whole `resume.md` and the posting. Nothing about you goes on the chain. `out/` and your `data/jobs.json` are in `.gitignore`.
 
@@ -1133,9 +1181,11 @@ macOS or Linux: `cp solutions/hunter.py job_hunt/hunter.py`, and so on.
 | `REJECTED  The proof file is damaged or was edited` | A byte of `calldata` changed, or the file isn't JSON any more | `git checkout proofs/` |
 | `REJECTED  The verifier contract on Prismo rejects this proof` | The verifier refused it: edited or forged | Get the repo's `proofs/` back; if it repeats, tell the host |
 | `UNVERIFIED ORIGIN  No address of ... registered these facts` | A repost, or a company `employers.json` doesn't list | Add an employer only after checking its address by hand (§11) |
-| `STALE  ... Last confirmed 9 days ago` | The employer hasn't confirmed the record in 72 hours | Ask the host to confirm it again, or accept the label |
+| `UNVERIFIED ORIGIN  ... registered other facts for this posting than the proof proves` | The company's own address registered this link, with other facts. The job board's proof in `proofs/planted/` says this | Expected: the employer's own record wins |
+| UNVERIFIED ORIGIN or NOT CHECKED on a job the host curated | Your hunt saved it from another link than the one the curator read | Expected: a curated record covers one link |
+| `STALE  ... Last confirmed 9 days ago` | The employer (or the curator) hasn't confirmed the record in 72 hours | Ask the host to confirm it again, or accept the label |
 | `... is not a chain address; fix it in employers.json` | A typo in an address you added | `0x` and 40 hex digits |
-| Every job from a live hunt is NO PROOF | Only the host's sample jobs have proofs | Expected |
+| Most jobs from a live hunt are NO PROOF | Only the sample jobs and the few real postings the host curated have proofs | Expected |
 | `There is no shortlist yet. Run python hunt.py first.` | `--tailor`, `--share` before any hunt | Run `python hunt.py` first |
 | `Honesty gate: rule 3 failed again` | Two drafts in a row changed a number | Nothing was saved. Run it again, or write that bullet yourself |
 | `Port 8767 is already in use` | Another copy of `app.py` is running | Close it, or run `$env:HUNT_PORT="8770"; python app.py` |
@@ -1153,7 +1203,7 @@ macOS or Linux: `cp solutions/hunter.py job_hunt/hunter.py`, and so on.
 
 **Stretch goals**
 
-- **Read the chain yourself.** Run your hunt with `CHAIN_MODE=live`, and look up the [verifier](https://explorer.glassnet.prismo.network/address/0x0733bb21a1e6b8a6580e132902b9ff8f9c3290dd) and the [registry](https://explorer.glassnet.prismo.network/address/0x2f6195b73a3d56e114b0a7ac6fb02b328f19f53b) on the Glassnet explorer. Find one sample posting's registration.
+- **Read the chain yourself.** Run your hunt with `CHAIN_MODE=live`, and look up the [verifier](https://explorer.glassnet.prismo.network/address/0x0733bb21a1e6b8a6580e132902b9ff8f9c3290dd) and the [registry](https://explorer.glassnet.prismo.network/address/0x2f6195b73a3d56e114b0a7ac6fb02b328f19f53b) on the Glassnet explorer. Find one sample posting's registration, and one of the [curator's](https://explorer.glassnet.prismo.network/address/0xf952427b1799B975f7A417aB4b22647AfE882F62).
 - **Guess the hidden profile.** The proof hides the pay floor, but every proof shows its facts and its keep bit. From the sample proofs in `proofs/` and `proofs/planted/` (`python -m job_hunt.chain <file>` prints each), what can you say about the profile? How many proofs would pin the floor down?
 - **Prove a rule of your own** (advanced; Linux, macOS or WSL). The host's prover isn't in this repo, but EZKL is open source: install `ezkl==23.0.5`, turn a one-line rule of your own (say, pay at or above a floor) into a circuit, and make a proof. Then explain why this app would still call a proof about your own profile REJECTED: it accepts only the profile pinned in `chain.json`.
 - **Stricter freshness.** Change `MAX_PROOF_AGE` to 24 hours and run with `CHAIN_MODE=live`. Which samples go STALE, and what would an employer have to do every day?

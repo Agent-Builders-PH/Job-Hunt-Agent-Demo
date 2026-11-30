@@ -505,7 +505,7 @@ Next: finish Phase 1 (the first TODO or FAIL above), then python check.py 1</pre
   </div>
 
   <h3 class="phase">Good to know: the proofs</h3>
-  <p class="phase-intro">The host has already made a zero-knowledge Proof of Fit for each sample job with EZKL, and shipped them in <code>proofs/</code>. The community verifier and a posting registry are Prismo's contracts on Prismochain Glassnet, Prismo's public test network, where the host deployed them on Nov 30; Glassnet runs the verifier's code on each proof. You never install EZKL or hold a key: your code asks the chain with free, read-only calls. With <code>CHAIN_MODE=cached</code> it replays the answers Glassnet gave for the sample proofs, saved in <code>chain_cache/</code>, so every laptop sees the same badges. Step 4 of every hunt prints which route its answers came from.</p>
+  <p class="phase-intro">The host has already made a zero-knowledge Proof of Fit for each sample job with EZKL, and shipped them in <code>proofs/</code>, with six (on Nov 30) for real postings the host read as the Agent Builders PH curator: those show <b>CURATED PROOF</b>, the curator's word, never the employer's. The community verifier and a posting registry are Prismo's contracts on Prismochain Glassnet, Prismo's public test network, where the host deployed them on Nov 30; Glassnet runs the verifier's code on each proof. You never install EZKL or hold a key: your code asks the chain with free, read-only calls. With <code>CHAIN_MODE=cached</code> it replays the answers Glassnet gave for the proofs in <code>proofs/</code>, saved in <code>chain_cache/</code>, so every laptop sees the same badges. Step 4 of every hunt prints which route its answers came from.</p>
 
   <div class="finish">
     <h3>Laptop set up</h3>
@@ -792,10 +792,12 @@ Offline checks pass. Drop --offline for the live check: python check.py 2</pre><
             <tr><td>2</td><td>UNVERIFIED ORIGIN</td><td>A repost, or somebody else claiming the company</td></tr>
             <tr><td>3</td><td>STALE</td><td>Ask the employer to confirm it again</td></tr>
             <tr><td>No answer</td><td>NOT CHECKED</td><td>Never proven, never rejected</td></tr>
+            <tr><td>2, but the curator registered the same facts for this link in the last 72 hours</td><td>CURATED PROOF</td><td>A real job the host read. The curator's word, not the employer's</td></tr>
           </tbody>
         </table></div>
+        <p>The last row is written for you: when your <code>verify()</code> fails check 2, <code>check()</code> asks <code>curated()</code> whether the Agent Builders PH curator registered these facts. The employer's own record always wins over it, and a curator is never accepted as an employer.</p>
         <div class="code" data-lang="PowerShell"><pre><code>python check.py 3 --offline</code></pre></div>
-        <p class="check">✓ <span><code>PASS  todo7 verify three checks</code> and <code>PASS  a proof must say fit for the pinned profile</code>. <code>todo8 ground every field</code> and the checks after it still say <code>TODO</code>.</span></p>
+        <p class="check">✓ <span><code>PASS  todo7 verify three checks</code> and <code>PASS  a proof must say fit for the pinned profile</code>. <code>todo8 ground every field</code> and the checks after it still say <code>TODO</code>, except <code>curate writes the manifest for the prover</code>, which needs no proof check and passes already.</span></p>
       </div>
     </article>
 
@@ -814,12 +816,12 @@ Offline checks pass. Drop --offline for the live check: python check.py 2</pre><
     return Grounded(proven, unproven)</code></pre></div>
         <p>Keep the line above it, <code>proven, unproven = [], []</code>. <code>matches()</code> is written for you: the title against the registered title hash, setup, open to PH and shift against the proven facts, and pay through the same <code>monthly_php</code> the facts were made with. So a misread pay can never push a job up your list.</p>
         <div class="code" data-lang="PowerShell"><pre><code>python check.py 3 --offline</code></pre></div>
-        <div class="out"><p class="out-head">Output, the Phase 3 part (printed on Nov 30, after the contracts were deployed)</p><pre>Phase 3
+        <div class="out"><p class="out-head">Output, the Phase 3 part (printed on Nov 30, after the curator registered its real jobs)</p><pre>Phase 3
   PASS  honesty gate catches three bad drafts
   PASS  tailor has a schema and no tools
   PASS  tailor retries once then saves
   PASS  cases file is complete
-      recorded 2026-11-30T04:43:39Z through the deployed contracts: 9 verifier answers, 16 registry answers
+      recorded 2026-11-30T07:28:21Z through the deployed contracts: 15 verifier answers, 50 registry answers
   PASS  recorded answers cover the sample proofs
   PASS  strict decoder refuses a decoy
   PASS  no answer is not checked never rejected
@@ -834,9 +836,17 @@ Offline checks pass. Drop --offline for the live check: python check.py 2</pre><
       #12 Misread or tampered field: PARTLY PROVEN, still on the shortlist, pay marked Unclear, score 58 -&gt; 48
   PASS  cases 11 and 12 the two tampered proofs
   PASS  share and verify run every check again
+      CURATED PROOF  registered by Agent Builders PH curator (0xc0c0…c0c0), confirmed Nov 30 2:39 PM: title, pay, setup, shift, PH OK
+  PASS  a real job the curator registered is curated proof
+  PASS  the employers own record wins over the curator
+  PASS  a stale or different curator record does not count
+  PASS  a curator is never an employer
+  PASS  curate writes the manifest for the prover
+      9 proof files, 6 of them curated
+  PASS  recorded answers cover every proof file
 
 Offline checks pass. Drop --offline for the live check: python check.py 3</pre></div>
-        <p>The <code>recorded</code> line says how the saved answers were made. When the host records them again, it changes; the PASS lines don't.</p>
+        <p>The <code>recorded</code> line says how the saved answers were made. When the host records them again, it changes; the PASS lines don't. The curator checks use a made-up curator on a made-up job, so the <code>confirmed</code> time on its line is an hour before you run it.</p>
         <div class="code" data-lang="PowerShell"><pre><code>python check.py 3</code></pre></div>
         <p>Three live checks. <code>one sample proof asked on prismo glassnet</code> makes one free, read-only call to the deployed verifier and reports what came back: <code>accepted</code>, or <code>not checked</code> with the reason when Glassnet doesn't answer in time. Only a rejection fails it. Then all 12 cases with Claude as the Hunter, then two tailoring runs. With the scripted Hunter the 12 lines read like this; Claude may word a skill differently, so a score can move a little, but every keep, drop, rank and badge must match:</p>
         <div class="out"><p class="out-head">Output, the 12 cases (scripted Hunter)</p><pre>      PASS #1  Happy path                         kept, rank 1, score 86, PROVEN
@@ -865,13 +875,13 @@ Offline checks pass. Drop --offline for the live check: python check.py 3</pre><
       <div class="step-body">
         <div class="step-head"><span class="step-id">R1</span><h4 class="step-title">The full run</h4><span class="where">hunt.py</span></div>
         <div class="code" data-lang="PowerShell"><pre><code>python hunt.py</code></pre></div>
-        <div class="out"><p class="out-head">Output (scripted Hunter in Claude's place, printed on Nov 30, after the contracts were deployed)</p><pre>1. Hunter searches and reads job posts (cached)
+        <div class="out"><p class="out-head">Output (scripted Hunter in Claude's place, printed on Nov 30, after the curator registered its real jobs)</p><pre>1. Hunter searches and reads job posts (cached)
    -&gt; search_jobs("junior AI engineer remote Philippines")
    -&gt; read_posting x 10, save_job x 10 (every field with its quote)
 2. Gate: 10 saved, 1 duplicate merged, 9 to score
 3. Score (code): 3 kept, 6 dropped
 4. Proof (code): 3 proofs checked with recorded answers from Prismo Glassnet
-   recorded Nov 30 12:43 PM Manila time
+   recorded Nov 30 3:28 PM Manila time
 
 Top matches for: Junior AI Engineer | Remote, PH OK | PHP 60,000+/mo | no night shift
  1. 86  Junior AI Engineer, Bituin Labs    Remote  PHP 80,000-100,000/mo
@@ -918,21 +928,22 @@ Saved: out/bituin-labs-junior-ai-engineer.md</pre></div>
         <div class="code" data-lang="PowerShell"><pre><code>python hunt.py --verify proofs\bituin-labs-junior-ai-engineer.json
 python hunt.py --verify proofs\planted\repost-by-the-job-board.json
 python hunt.py --share 1</code></pre></div>
-        <div class="out"><p class="out-head">Output of the first two (printed on Nov 30, after the contracts were deployed)</p><pre>Checking proofs/bituin-labs-junior-ai-engineer.json with recorded answers from Prismo Glassnet
+        <div class="out"><p class="out-head">Output of the first two (printed on Nov 30, after the curator registered its real jobs)</p><pre>Checking proofs/bituin-labs-junior-ai-engineer.json with recorded answers from Prismo Glassnet
    job     Junior AI Engineer, Bituin Labs, from your last hunt
    link    https://careers.bituin-labs.example.com/jobs/junior-ai-engineer
    proves  open; open to PH: Yes; setup: Remote; shift: Day; pay up to PHP 100,000 a month; passes the hidden profile's deal-breakers
 PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
 Accepted on Prismo, registered by the employer, and fresh.
 ! the copy on www.trabaho-board.example.com is UNVERIFIED ORIGIN: it was registered by TrabahoBoard, not by Bituin Labs
-(recorded Nov 30 12:43 PM Manila time)
+(recorded Nov 30 3:28 PM Manila time)
 
 Checking proofs/planted/repost-by-the-job-board.json with recorded answers from Prismo Glassnet
    ...
    proves  open; open to PH: Yes; setup: Remote; shift: Unclear; pay up to PHP 120,000 a month; passes the hidden profile's deal-breakers
-UNVERIFIED ORIGIN  No address of Bituin Labs registered these facts for this posting.
-(recorded Nov 30 12:43 PM Manila time)</pre></div>
-        <p>The proof makes six facts public and keeps the profile hidden: the pay floor, which setups are accepted, whether night shift is a deal-breaker. <code>--share 1</code> writes the job, its quotes and its proof to <code>out/</code>; whoever gets the file runs <code>--verify</code> and their own agent does every check again.</p>
+UNVERIFIED ORIGIN  Bituin Labs registered other facts for this posting than the proof proves. The employer's own record wins over a curator's.
+(recorded Nov 30 3:28 PM Manila time)</pre></div>
+        <p>The proof makes six facts public and keeps the profile hidden: the pay floor, which setups are accepted, whether night shift is a deal-breaker. <code>--share 1</code> writes the job, its quotes and its proof to <code>out/</code>; whoever gets the file runs <code>--verify</code> and their own agent does every check again. The job board's proof is real, but Bituin Labs registered its own facts for that link, and the employer's own record wins.</p>
+        <p>A real job the host curated: <code>python hunt.py --verify proofs\ttec-digital-conversational-ai-engineer-google-gecx-code-agents.json</code> says <code>CURATED PROOF  registered by Agent Builders PH curator (0xf952…2f62)</code>, then <i>It does not say TTEC Digital published it.</i> That is the curator's word that it read the posting, never the employer's (MODULE §4).</p>
         <p class="check">✓ <span>The sample proof is <code>PROVEN</code>; the job board's proof is <code>UNVERIFIED ORIGIN</code>. <code>proofs\planted\keep-0-night-shift.json</code> is <code>REJECTED</code>: an honest proof that the night-shift post does <i>not</i> fit is no Proof of Fit.</span></p>
       </div>
     </article>
@@ -962,7 +973,7 @@ UNVERIFIED ORIGIN  No address of Bituin Labs registered these facts for this pos
           <li>Set <code>SEARCH_MODE=live</code> in <code>.env</code> and run <code>python hunt.py</code>. The Hunter searches and reads the real web: at most 5 searches and 10 fetches a hunt. Pages it can't fetch are named, not hidden.</li>
           <li>Post your top 3 in the group. Add one employer you trust to <code>employers.json</code>, with a note in <code>"checked"</code> on how you confirmed its address.</li>
         </ol>
-        <p class="note"><b>Expect NO PROOF on real jobs:</b> nobody proved them. A sample proof under your own wants adds <i>this proof shows the job passes the sample profile's deal-breakers, not yours</i>. Keep your copy of the repo <b>private</b> once your real resume is in it.</p>
+        <p class="note"><b>Expect NO PROOF on most real jobs:</b> nobody proved them. A job the host curated shows <b>CURATED PROOF</b> when your hunt saves it from the same link the curator read: the curator's word, not the employer's. Under your own wants, a job with proven fields adds <i>this proof shows the job passes the sample profile's deal-breakers, not yours</i>. Keep your copy of the repo <b>private</b> once your real resume is in it.</p>
       </div>
     </article>
   </div>
@@ -998,8 +1009,8 @@ copy solutions\ground.py job_hunt\ground.py   # Phase 3: TODO 8</code></pre></di
       <tr><td><code>REJECTED</code> on a sample job, or <code>The proof file is damaged or was edited</code></td><td><code>proofs\</code> was changed. <code>git checkout proofs</code> brings it back.</td></tr>
       <tr><td><code>The contracts are not deployed on Prismo yet (chain.json has no addresses)</code></td><td>Your <code>chain.json</code> has lost the contract addresses. Get it back with <code>git checkout chain.json</code>, or set <code>CHAIN_MODE=cached</code> to use the recorded answers.</td></tr>
       <tr><td><code>Can't reach Prismo at …</code> or <code>Prismo did not answer within 30 seconds</code></td><td>Check your internet connection, or set <code>CHAIN_MODE=cached</code>.</td></tr>
-      <tr><td><code>UNVERIFIED ORIGIN</code> on a job</td><td>No address listed for that company in <code>employers.json</code> registered these facts. Add an address only after checking it is the employer's.</td></tr>
-      <tr><td><code>STALE</code></td><td>The employer last confirmed the record more than 72 hours ago. Ask them to confirm it again.</td></tr>
+      <tr><td><code>UNVERIFIED ORIGIN</code> on a job</td><td>No address listed for that company in <code>employers.json</code> registered these facts. Add an address only after checking it is the employer's. On a job the host curated, your hunt saved it from another link than the one the curator read.</td></tr>
+      <tr><td><code>STALE</code></td><td>The employer (or the curator) last confirmed the record more than 72 hours ago. Ask them to confirm it again.</td></tr>
       <tr><td><code>… passes the sample profile's deal-breakers, not yours</code></td><td>Expected with your own <code>wants.json</code>: the sample proofs were made for Ana's profile.</td></tr>
       <tr><td><code>No resume.md in me/</code> or <code>No wants.json in me/</code></td><td>Copy the file from <code>me\sample\</code>, then make it yours.</td></tr>
       <tr><td><code>me/wants.json is not valid JSON (line …)</code></td><td>A missing comma or quote on that line. Compare with <code>me\sample\wants.json</code>.</td></tr>
@@ -1281,8 +1292,8 @@ copy solutions\ground.py job_hunt\ground.py   # Phase 3: TODO 8</code></pre></di
     savejob: { kind: "Your code", title: "save_job and its locks", one: "The one strict tool. Claude fills every field plus the exact quote behind it; the Python behind the tool enforces each rule anyway.", file: "job_hunt/tools.py", when: "Phase 2 · TODO 4", watch: "Five locks: 10 saves a run, read before save, no guessed pay, quotes must be on the page, duplicates merged." },
     data: { kind: "Your files", title: "data/", one: "Every job saved in the last hunt, the pages that were read, and the ranked shortlist that <code>--tailor N</code> picks from.", file: "data/jobs.json · shortlist.json · pages/", when: "Phase 2", watch: "<code>check.py</code> uses a scratch copy, so your own hunt is never touched." },
     score: { kind: "Your code", title: "Deal-breakers and score", one: "Six rules drop a job; four parts add up to a score out of 100. Python decides, from what Claude recorded.", file: "job_hunt/score.py", when: "Phase 2 · TODO 5, 6", watch: "Unclear never drops a job. It shows as <i>check this</i>." },
-    proofchk: { kind: "Your code", title: "Proof checks", one: "Three checks on each proof: Prismo's verifier accepts it, the employer's own address registered the same facts, the record is fresh. Then every saved field is compared with what the proof makes public.", file: "job_hunt/proof.py · ground.py", when: "Phase 3 · TODO 7, 8", watch: "No answer from the chain is NOT CHECKED: never proven, never rejected." },
-    proofs: { kind: "Your files", title: "proofs/", one: "One Proof of Fit per sample job, made by the host, and <code>employers.json</code>: which chain addresses belong to which company.", file: "proofs/*.json · employers.json", when: "Ships with the repo", watch: "Only the bytes in <code>calldata</code> are the proof. Everything else in the file is a label for human eyes." },
+    proofchk: { kind: "Your code", title: "Proof checks", one: "Three checks on each proof: Prismo's verifier accepts it, the employer's own address registered the same facts, the record is fresh. Then every saved field is compared with what the proof makes public.", file: "job_hunt/proof.py · ground.py", when: "Phase 3 · TODO 7, 8", watch: "No answer from the chain is NOT CHECKED: never proven, never rejected. A real job the curator registered is CURATED PROOF, never PROVEN." },
+    proofs: { kind: "Your files", title: "proofs/", one: "One Proof of Fit per sample job, and one per real job the host curated, and <code>employers.json</code>: which chain addresses belong to which company, and, apart, the Agent Builders PH curator's.", file: "proofs/*.json · employers.json", when: "Ships with the repo", watch: "Only the bytes in <code>calldata</code> are the proof. Everything else in the file is a label for human eyes." },
     tailor: { kind: "The two agents", title: "Tailor agent", one: "Rewrites your bullets for one match. An output schema and no tools: each bullet names the resume line it came from.", file: "job_hunt/tailor.py", when: "Finished for you", watch: "It gets the posting text as data, not instructions." },
     honesty: { kind: "Your code", title: "Honesty gate", one: "Five rules in code. Nothing reaches <code>out/</code> unless every bullet traces to a real line of <code>resume.md</code>.", file: "job_hunt/honesty.py", when: "Finished for you", watch: "A failure sends the reason back to the Tailor once. A second failure saves nothing." },
     out: { kind: "Your files", title: "out/", one: "One tailored resume per chosen job, each bullet beside its resume line. <code>--share N</code> writes here too.", file: "out/", when: "Phase 3", watch: "It is in <code>.gitignore</code>: it holds your real resume." },
@@ -1290,7 +1301,7 @@ copy solutions\ground.py job_hunt\ground.py   # Phase 3: TODO 8</code></pre></di
     pages: { kind: "Claude's cloud", title: "Job pages", one: "The real web. In live mode web search finds postings and web fetch reads each one in full, on Anthropic's servers.", file: "web_search · web_fetch", when: "Go live", watch: "Some pages can't be fetched, such as JavaScript pages or ones robots.txt blocks. The Hunter skips them, and the run names them." },
     verifier: { kind: "Prismo chain", title: "Verifier contract", one: "The EZKL verifier. Given a proof's bytes, it answers yes, or refuses. Asked with a free, read-only <code>eth_call</code>.", file: "Prismochain Glassnet", when: "Phase 3 · check 1", watch: "A refusal means edited or forged: REJECTED, and the job leaves the shortlist." },
     registry: { kind: "Prismo chain", title: "Posting registry", one: "Remembers which address registered which posting's six facts, and when it last confirmed them.", file: "Prismochain Glassnet", when: "Phase 3 · checks 2, 3", watch: "A proof can't say which website served a page. Origin comes from who registered the facts." },
-    prover: { kind: "The host's prover", title: "EZKL prover", one: "Host only, before the session. For each sample job it proved: <i>these six posting facts pass every deal-breaker of a profile I keep hidden</i>.", file: "not in your repo", when: "Done before the session", watch: "You never install EZKL and never hold a key. You only check the proofs it made." }
+    prover: { kind: "The host's prover", title: "EZKL prover", one: "Host only, before the session. For each sample job it proved: <i>these six posting facts pass every deal-breaker of a profile I keep hidden</i>. As the Agent Builders PH curator, the host also read a few real postings, proved them the same way, and registered them from the curator's address.", file: "not in your repo", when: "Done before the session", watch: "You never install EZKL and never hold a key. You only check the proofs it made." }
   };
 
   /* ---------- Runs: the lines are what the agent printed with the sample person ---------- */

@@ -133,10 +133,10 @@ def check_match(m: Match, found: proof.Proof, now: datetime, resume: Resume | No
         # A downgraded field is Unclear now, so the job is scored again: a misread can't keep its points.
         m.score, m.reasons = score.fit_score(job, resume, wants)
     if result.ok and result.curated:
-        # The curator registered the link it read, and only that one. The employer registered no link at all.
+        # This proof's record is for the link the curator read, and only that one. The employer registered no link at all.
         for link in job.links[1:]:
-            m.notes.append(f"the copy on {jobs.host(link)} is not covered: the curator registered the link on "
-                           f"{jobs.host(job.url)} only")
+            m.notes.append(f"the copy on {jobs.host(link)} is not covered by this proof: the curator's record is for "
+                           f"the link on {jobs.host(job.url)}")
     elif result.ok:
         # The same job on another link (a repost): did the employer itself register that link too?
         for link in job.links[1:]:
@@ -640,12 +640,24 @@ def curate(say=print) -> int:
 
     # The curated set grows hunt by hunt: a job curated earlier stays while its proof file is there.
     # (To retire one, delete its row here and its proof file; prover/curate.py prove then forgets it.)
-    earlier = []
+    earlier, before, held = [], [], []
     if target.exists():
         try:
-            before = json.loads(target.read_text(encoding="utf-8")).get("postings", [])
+            old = json.loads(target.read_text(encoding="utf-8"))
+            before, held = old.get("postings", []), old.get("left_out", [])
         except (OSError, ValueError, AttributeError):
-            before = []
+            before, held = [], []
+    # A listing the host held back by hand stays held back: a later hunt that finds it again never re-offers it.
+    held = [h for h in held if isinstance(h, dict) and str(h.get("why", "")).startswith("held back by the curator")]
+    held_ids = {h.get("job_id") for h in held} | {h.get("url") for h in held}
+    for row in [r for r in rows if r["job_id"] in held_ids or r["url"] in held_ids]:
+        rows.remove(row)
+        say(f"left out: {row['title']}, {row['company']}: held back by the curator earlier (see {_where(target)})")
+    left_out = [r for r in left_out if r["job_id"] not in held_ids] + held
+    if not rows and not before:
+        say(f"Nothing on this shortlist can get a curated proof, so {_where(target)} was not changed.")
+        return 1
+    if target.exists():
         new_ids = {r["job_id"] for r in rows} | {r["posting_id"] for r in rows}
         earlier = [r for r in before if isinstance(r, dict) and r.get("job_id") not in new_ids
                    and r.get("posting_id") not in new_ids and (settings.PROOFS_DIR / f"{r.get('job_id')}.json").exists()]
