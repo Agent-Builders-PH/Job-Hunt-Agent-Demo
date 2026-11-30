@@ -277,7 +277,7 @@ def hunt_jobs(say=print) -> Outcome:
         say(f"   dropped, never read: {url}")
     for job in saved:
         if job.downgraded:
-            say(f"   marked Unclear, quote not on the page: {', '.join(job.downgraded)} of {job.title}, {job.company}")
+            say(f"   marked Unclear, not backed by its quote on the page: {', '.join(job.downgraded)} of {job.title}, {job.company}")
     if not saved:
         return _nothing_saved(out)
 

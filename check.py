@@ -847,6 +847,11 @@ def save_job_locks_live_in_code():
         assert len(again) == 1 and again[0].url == one["url"] and again[0].links == merged[0].links, \
             "saving the repost first should give the same job"
         assert again[0].notes == merged[0].notes
+        # ... and a board's setup tag on the title doesn't make it another job (a real hunt found one so)
+        assert jobs.title_key("AI/ML Engineer | REMOTE") == jobs.title_key("AI/ML Engineer") \
+            == jobs.title_key("AI/ML Engineer (Remote)") == jobs.title_key("AI/ML Engineer - Hybrid"), \
+            "a trailing (Remote), | REMOTE or - Hybrid must not split one job in two"
+        assert jobs.title_key("Remote Operations Lead") == "remote operations lead", "only a TRAILING tag is dropped"
         # no guessed pay
         jobs.start_run()
         cache._read_posting(six["url"])
@@ -872,6 +877,9 @@ def save_job_locks_live_in_code():
         misread = jobs.load()[2]
         assert not misread.pay_listed and misread.pay_max == 0 and misread.downgraded == ["pay"], \
             "PHP 25,000 saved as 250,000 must not stand: the number is not in its own quote"
+        # ... read the way job posts write them: "40-60k" is 40,000 to 60,000 (a real post wrote it so)
+        assert tools._amounts("PHP 40-60k/month") == {40000, 60000}, "in '40-60k' the k belongs to both ends"
+        assert tools._amounts("₱80,000 to ₱100,000") == {80000, 100000} and tools._amounts("80k") == {80000}
         # a cap of 10
         jobs.start_run()
         for c in posting_cases():

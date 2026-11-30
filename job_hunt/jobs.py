@@ -75,6 +75,21 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")
 
 
+# A setup tag that job boards add to the end of a title: "(Remote)", "| REMOTE", "- Hybrid", "[WFH]".
+_SETUP_TAG = re.compile(r"\s*[(\[|\-]\s*(remote|hybrid|on-?site|wfh|work from home)\s*[)\]]?\s*$")
+
+
+def title_key(title: str) -> str:
+    """The title as the duplicate check compares it: normalized, without a trailing setup tag.
+
+    'AI/ML Engineer | REMOTE' and 'AI/ML Engineer' are one job posted on two boards.
+    """
+    key = norm(title)
+    while (shorter := _SETUP_TAG.sub("", key)) != key and shorter:
+        key = shorter
+    return key
+
+
 def host(url: str) -> str:
     """'https://careers.bituin-labs.example.com/jobs/1' -> 'careers.bituin-labs.example.com'."""
     return (urlsplit(str(url).strip()).hostname or "").lower()
@@ -154,8 +169,8 @@ class Job:
 
     @property
     def key(self) -> tuple[str, str]:
-        """Two postings with the same key are the same job: company and title, normalized."""
-        return norm(self.company), norm(self.title)
+        """Two postings with the same key are the same job: company and title, normalized (title_key)."""
+        return norm(self.company), title_key(self.title)
 
     def claims(self, name: str) -> bool:
         """Does the job state something for this field? Unclear, 'pay not listed' and 'still open' claim nothing."""

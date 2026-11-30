@@ -28,12 +28,22 @@ from .jobs import CURRENCIES, GROUNDED_FIELDS, OPEN_TO_PH, PERIODS, SETUPS, SHIF
 # --------------------------------------------------------------------------- the evidence lock
 # Written for members.
 
+_NUMBER = r"(\d[\d,]*(?:\.\d+)?)"
+# A range whose "k" is written once, at the end: "40-60k", "40 to 60k" (both ends are thousands).
+_K_RANGE = re.compile(_NUMBER + r"\s*(?:-|–|—|to)\s*" + _NUMBER + r"\s?k\b")
+
+
 def _amounts(text: str) -> set[float]:
-    """Every number in a quote: 'PHP 80,000 - 100,000' -> {80000, 100000}; '80k' -> {80000}."""
+    """Every number in a quote: 'PHP 80,000 - 100,000' -> {80000, 100000}; '80k' -> {80000};
+    'PHP 40-60k/month' -> {40000, 60000}."""
+    text = text.lower()
+    number = lambda digits: float(digits.replace(",", ""))
     found = set()
-    for digits, k in re.findall(r"(\d[\d,]*(?:\.\d+)?)\s?(k\b)?", text.lower()):
-        value = float(digits.replace(",", ""))
-        found.add(value * 1000 if k else value)
+    for low, high in _K_RANGE.findall(text):
+        found |= {number(low) * 1000, number(high) * 1000}
+    text = _K_RANGE.sub(" ", text)
+    for digits, k in re.findall(_NUMBER + r"\s?(k\b)?", text):
+        found.add(number(digits) * 1000 if k else number(digits))
     return found
 
 
