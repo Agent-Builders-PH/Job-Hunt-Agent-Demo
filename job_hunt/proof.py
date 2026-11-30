@@ -244,19 +244,22 @@ def who_registered(posting_id: str, not_these: list[str]) -> str:
 def verify(proof: Proof, company: str, now: datetime) -> ProofResult:
     """The three checks, in order. The first one that fails stops here and names itself."""
     # TODO 7: the three checks, in order. The first one that fails returns ProofResult(False, <check>, "<why>").
-    #   Check 1: is the proof real?
-    #       if not accepted(proof):
-    #           return ProofResult(False, 1, "The verifier contract on Prismo rejects this proof: edited or forged.")
-    #   Check 2: whose facts are they?
-    #       record = registered(proof, addresses_for(company))
-    #       if record is None:
-    #           return ProofResult(False, 2, f"No address of {company} registered these facts for this posting.")
-    #   Check 3: still true?    (MAX_PROOF_AGE is 72 hours)
-    #       if now - record.confirmed_at > MAX_PROOF_AGE:
-    #           return ProofResult(False, 3, f"Last confirmed {(now - record.confirmed_at).days} days ago. "
-    #                                        "Ask the employer to confirm it again.")
-    #   All three passed:
-    #       return ProofResult(True, 0, "Accepted on Prismo, registered by the employer, and fresh.")
+    # Check 1: is the proof real? Check 2: whose facts are they? Check 3: still true? (MAX_PROOF_AGE is 72 hours)
+    #
+    # What to do: delete the raise line at the bottom of this function, and put these lines in its
+    # place. Each line starts with 4 spaces, like this comment (8 under an if). MODULE.md section 7
+    # shows the whole function: the def line and the docstring are already here, so paste only the
+    # lines under the docstring.
+    #
+    # if not accepted(proof):                                         # check 1
+    #     return ProofResult(False, 1, "The verifier contract on Prismo rejects this proof: edited or forged.")
+    # record = registered(proof, addresses_for(company))              # check 2
+    # if record is None:
+    #     return ProofResult(False, 2, f"No address of {company} registered these facts for this posting.")
+    # if now - record.confirmed_at > MAX_PROOF_AGE:                   # check 3
+    #     return ProofResult(False, 3, f"Last confirmed {(now - record.confirmed_at).days} days ago. "
+    #                                  "Ask the employer to confirm it again.")
+    # return ProofResult(True, 0, "Accepted on Prismo, registered by the employer, and fresh.")
     raise NotImplementedError("TODO 7: write the three checks in verify() in job_hunt/proof.py")
 
 

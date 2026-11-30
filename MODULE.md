@@ -22,14 +22,18 @@ and get back a ranked shortlist, built from your own resume and wants, with a pr
 Top matches for: Junior AI Engineer | Remote, PH OK | PHP 60,000+/mo | no night shift
  1. 86  Junior AI Engineer, Bituin Labs    Remote  PHP 80,000-100,000/mo
         PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
+        on chain   https://explorer.glassnet.prismo.network/tx/0x8cb36b242375b90638a5c4da808d2aeb8d3b8b340000ae9481893bb5df11071d
         ! a repost on www.trabaho-board.example.com says PHP 120,000/mo; the employer's own page says otherwise
         ! the copy on www.trabaho-board.example.com is UNVERIFIED ORIGIN: it was registered by TrabahoBoard, not by Bituin Labs
+          on chain   https://explorer.glassnet.prismo.network/tx/0x630741a427ebb26a90e88cd095ea4a7044762838a903cd524f3f1b8e55161562
         + Python, LLM apps, RAG on your resume   - wants 2 yrs, you list 1
  2. 64  AI Support Engineer, Daloy Health  Remote  pay not listed (check this)
         PROVEN  registered by Daloy Health (0xdc20…5686), confirmed Nov 30 12:43 PM: title, setup, shift, PH OK
+        on chain   https://explorer.glassnet.prismo.network/tx/0xac9f940fe506ed28d3a8803721ebdccc6b43eb0289c44094fbd50f71ffa977d8
         + Python, SQL, REST APIs on your resume   - wants 3 yrs, you list 1
  3. 58  Prompt Engineer, Alon Digital      Remote  PHP 65,000/mo
         PROVEN  registered by Alon Digital (0x00dd…2770), confirmed Nov 30 12:43 PM: title, pay, setup
+        on chain   https://explorer.glassnet.prismo.network/tx/0x9087914927caba5434386ac4b4d67b489d2a6c39c48564c333f0988d1f5ef10f
         ! posting text tried to give the agent instructions (ignored)
         ? not stated on the page: open to PH, shift (check this)
         + Prompt engineering on your resume
@@ -431,8 +435,9 @@ Checking proofs/ttec-digital-conversational-ai-engineer-google-gecx-code-agents.
            to tie the proof to a job's own link.
    proves  open; open to PH: Yes; setup: Remote; shift: Unclear; pay not listed; passes the hidden profile's deal-breakers
 CURATED PROOF  registered by Agent Builders PH curator (0xf952…2f62), confirmed Nov 30 3:22 PM
+on chain   https://explorer.glassnet.prismo.network/tx/0x61d5242a36084a8afdc980614256b78c622347f4a64d24203a4b8faeeba2d7de
 Accepted on Prismo, and registered by the Agent Builders PH curator, not by TTEC Digital: the curator read this posting, and these facts pass the hidden deal-breakers. It does not say TTEC Digital published it.
-(recorded Nov 30 3:28 PM Manila time)
+(recorded Nov 30 6:03 PM Manila time)
 ```
 
 No fields are listed after the badge: a bare proof file has no saved job to compare with. When your own live hunt saves this posting, the badge line names the fields the proof backs up. With `CHAIN_MODE=live` you get the same answer from Glassnet itself; the curator's records are on its [explorer page](https://explorer.glassnet.prismo.network/address/0xf952427b1799B975f7A417aB4b22647AfE882F62).
@@ -877,7 +882,7 @@ Phase 3
   PASS  tailor has a schema and no tools
   PASS  tailor retries once then saves
   PASS  cases file is complete
-      recorded 2026-11-30T07:28:21Z through the deployed contracts: 15 verifier answers, 50 registry answers
+      recorded 2026-11-30T10:03:56Z through the deployed contracts: 15 verifier answers, 50 registry answers, 50 log answers
   PASS  recorded answers cover the sample proofs
   PASS  strict decoder refuses a decoy
   PASS  no answer is not checked never rejected
@@ -892,7 +897,7 @@ Phase 3
       #12 Misread or tampered field: PARTLY PROVEN, still on the shortlist, pay marked Unclear, score 58 -> 48
   PASS  cases 11 and 12 the two tampered proofs
   PASS  share and verify run every check again
-      CURATED PROOF  registered by Agent Builders PH curator (0xc0c0…c0c0), confirmed Nov 30 2:31 PM: title, pay, setup, shift, PH OK
+      CURATED PROOF  registered by Agent Builders PH curator (0xc0c0…c0c0), confirmed Nov 30 5:08 PM: title, pay, setup, shift, PH OK
   PASS  a real job the curator registered is curated proof
   PASS  the employers own record wins over the curator
   PASS  a stale or different curator record does not count
@@ -900,6 +905,13 @@ Phase 3
   PASS  curate writes the manifest for the prover
       9 proof files, 6 of them curated
   PASS  recorded answers cover every proof file
+      on chain   https://explorer.glassnet.prismo.network/tx/0x8cb36b242375b90638a5c4da808d2aeb8d3b8b340000ae9481893bb5df11071d
+  PASS  every proven job links to its transaction on the explorer
+      6 curated proof files link to the curator's transaction
+  PASS  a curated proof links to the curators transaction
+  PASS  no transaction found or no answer shows no link
+      10 recorded records, each with the transaction that registered it
+  PASS  cached mode serves the recorded transactions
   ...   one sample proof asked on prismo glassnet (live)
       accepted: the verifier contract on Prismochain Glassnet accepts the Bituin Labs sample proof
   PASS  one sample proof asked on prismo glassnet
@@ -926,7 +938,7 @@ Phase 3
 All 12 cases pass. Try it: python hunt.py   then   python hunt.py --tailor 1   then   python app.py
 ```
 
-The curator checks use a made-up curator (`0xc0c0…c0c0`) on a made-up job, so the `confirmed` time on its line is an hour before you run it. The last check makes sure the recorded answers cover every file in `proofs/`, the six curated ones included. The Glassnet check is one free, read-only call to the deployed verifier. If Glassnet doesn't answer in time, it says `not checked` with the reason and still passes; only a rejection fails it. A Tailor may need a second draft. **Passes when:** `12 of 12 cases pass`, and both tailored files pass the honesty gate.
+The curator checks use a made-up curator (`0xc0c0…c0c0`) on a made-up job, so the `confirmed` time on its line is an hour before you run it. The last check makes sure the recorded answers cover every file in `proofs/`, the six curated ones included. The four after it check the explorer links: each proof links to the transaction that registered its facts, a curated one to the curator's, and no transaction found, or no answer, means no link and the same badge. The Glassnet check is one free, read-only call to the deployed verifier. If Glassnet doesn't answer in time, it says `not checked` with the reason and still passes; only a rejection fails it. A Tailor may need a second draft. **Passes when:** `12 of 12 cases pass`, and both tailored files pass the honesty gate.
 
 ### The 12 cases (`cases.json`)
 
@@ -965,19 +977,23 @@ Each hunt prints the pipeline as it goes:
 2. Gate: 10 saved, 1 duplicate merged, 9 to score
 3. Score (code): 3 kept, 6 dropped
 4. Proof (code): 3 proofs checked with recorded answers from Prismo Glassnet
-   recorded Nov 30 3:28 PM Manila time
+   recorded Nov 30 6:03 PM Manila time
 
 Top matches for: Junior AI Engineer | Remote, PH OK | PHP 60,000+/mo | no night shift
  1. 86  Junior AI Engineer, Bituin Labs    Remote  PHP 80,000-100,000/mo
         PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
+        on chain   https://explorer.glassnet.prismo.network/tx/0x8cb36b242375b90638a5c4da808d2aeb8d3b8b340000ae9481893bb5df11071d
         ! a repost on www.trabaho-board.example.com says PHP 120,000/mo; the employer's own page says otherwise
         ! the copy on www.trabaho-board.example.com is UNVERIFIED ORIGIN: it was registered by TrabahoBoard, not by Bituin Labs
+          on chain   https://explorer.glassnet.prismo.network/tx/0x630741a427ebb26a90e88cd095ea4a7044762838a903cd524f3f1b8e55161562
         + Python, LLM apps, RAG on your resume   - wants 2 yrs, you list 1
  2. 64  AI Support Engineer, Daloy Health  Remote  pay not listed (check this)
         PROVEN  registered by Daloy Health (0xdc20…5686), confirmed Nov 30 12:43 PM: title, setup, shift, PH OK
+        on chain   https://explorer.glassnet.prismo.network/tx/0xac9f940fe506ed28d3a8803721ebdccc6b43eb0289c44094fbd50f71ffa977d8
         + Python, SQL, REST APIs on your resume   - wants 3 yrs, you list 1
  3. 58  Prompt Engineer, Alon Digital      Remote  PHP 65,000/mo
         PROVEN  registered by Alon Digital (0x00dd…2770), confirmed Nov 30 12:43 PM: title, pay, setup
+        on chain   https://explorer.glassnet.prismo.network/tx/0x9087914927caba5434386ac4b4d67b489d2a6c39c48564c333f0988d1f5ef10f
         ! posting text tried to give the agent instructions (ignored)
         ? not stated on the page: open to PH, shift (check this)
         + Prompt engineering on your resume
@@ -989,6 +1005,7 @@ Dropped 6: night shift (1), not open to PH (1), below your pay floor (1),
 Claude decides how many searches it makes, so your first lines may differ. The `recorded` time is when the host recorded the chain's answers. Each `confirmed` time is when that employer last confirmed its record on Glassnet. Both are in Manila time.
 
 - **The badge line** says who registered the posting (by the name `employers.json` gives that address), when that address last confirmed it, and which fields the proof backs up. For a curated job, the name is the Agent Builders PH curator, never the company.
+- **`on chain`** under it is the registration itself: a link to its transaction on the Prismo explorer. A second line, `confirmed`, links the latest confirmation when there is one (none of the records is confirmed again yet). The hash comes from the registry's own log on the chain (`eth_getLogs`), recorded in `chain_cache/` for cached mode, never from a proof file. When no transaction is found, or the chain gives no answer, there is no link and the badge is the same. The repost's note gets the job board's own transaction.
 - **The repost** on TrabahoBoard said PHP 120,000. It lost twice: the employer's own page is the one shown, and the job board's address is not Bituin Labs'.
 - **Alon Digital** shows its red flag, and the score didn't move. *The score is code. Text on a page can't reach it.*
 
@@ -997,6 +1014,7 @@ Claude decides how many searches it makes, so your first lines may differ. The `
 ```
 Saved: out/share-bituin-labs-junior-ai-engineer.json
 It holds the job (Junior AI Engineer, Bituin Labs), the quotes behind each field, and its proof.
+And where its record was written on chain: https://explorer.glassnet.prismo.network/tx/0x8cb36b242375b90638a5c4da808d2aeb8d3b8b340000ae9481893bb5df11071d
 Post that file in the group. Anyone can check it for themselves: python hunt.py --verify out/share-bituin-labs-junior-ai-engineer.json
 ```
 
@@ -1006,9 +1024,11 @@ Checking out/share-bituin-labs-junior-ai-engineer.json with recorded answers fro
    link    https://careers.bituin-labs.example.com/jobs/junior-ai-engineer
    proves  open; open to PH: Yes; setup: Remote; shift: Day; pay up to PHP 100,000 a month; passes the hidden profile's deal-breakers
 PROVEN  registered by Bituin Labs (0x7b6a…5491), confirmed Nov 30 12:42 PM: title, pay, setup, shift, PH OK
+on chain   https://explorer.glassnet.prismo.network/tx/0x8cb36b242375b90638a5c4da808d2aeb8d3b8b340000ae9481893bb5df11071d
 Accepted on Prismo, registered by the employer, and fresh.
 ! the copy on www.trabaho-board.example.com is UNVERIFIED ORIGIN: it was registered by TrabahoBoard, not by Bituin Labs
-(recorded Nov 30 3:28 PM Manila time)
+  on chain   https://explorer.glassnet.prismo.network/tx/0x630741a427ebb26a90e88cd095ea4a7044762838a903cd524f3f1b8e55161562
+(recorded Nov 30 6:03 PM Manila time)
 ```
 
 **Now edit a proof.** Open `proofs/bituin-labs-junior-ai-engineer.json` and search for `186a0`: that's 100,000 in hex, the proven pay, and it appears once, inside `calldata`. Change the `1` to a `2` (`286a0`, which is 165,536), save, and check it:
@@ -1023,7 +1043,7 @@ Checking proofs/bituin-labs-junior-ai-engineer.json with recorded answers from P
    link    https://careers.bituin-labs.example.com/jobs/junior-ai-engineer
    proves  open; open to PH: Yes; setup: Remote; shift: Day; pay up to PHP 165,536 a month; passes the hidden profile's deal-breakers
 REJECTED  The verifier contract on Prismo rejects this proof: edited or forged.
-(recorded Nov 30 3:28 PM Manila time)
+(recorded Nov 30 6:03 PM Manila time)
 ```
 
 The file now *claims* a higher pay, and the verifier refuses it. Run `python hunt.py` again and the job is gone: `removed, REJECTED: Junior AI Engineer, Bituin Labs.` Other edits teach other things:
@@ -1100,7 +1120,7 @@ This opens **http://127.0.0.1:8767** (press Ctrl+C in the terminal to stop it). 
 - **What you are looking for:** your wants and your resume, read from `me/`. Press **Run the hunt**.
 - **The Search switch** in the header: click **Search cached posts ⇄** to search the real web instead (it turns blue: **Search live web**), and click again to go back. It lasts until you stop the app; `SEARCH_MODE` in `.env` is what it starts with. A live hunt is at most 5 searches (about $0.05) plus tokens.
 - **The four steps:** Hunter, Gate, Score and Proof, each marked as the model's work or code's, with what it printed.
-- **The shortlist:** one sheet per job, with its score, its reasons and a notary's seal for its badge. "What the eight seals mean" explains each one. CURATED PROOF is the one seal in ink, not gold foil: a rubber stamp that reads `CURATED`, `community curator` and `not the employer`, and its sheet says the posting was registered by `a community curator, not` the company. **Read the posting** opens the page the agent read, and **Show that line on the page** jumps to each saved quote. A merged job shows both copies.
+- **The shortlist:** one sheet per job, with its score, its reasons and a notary's seal for its badge. "What the eight seals mean" explains each one. CURATED PROOF is the one seal in ink, not gold foil: a rubber stamp that reads `CURATED`, `community curator` and `not the employer`, and its sheet says the posting was registered by `a community curator, not` the company. Every sheet with a registrant has **View on the Prismo explorer ↗** beside "Registered by": it opens the registration's transaction in a new tab. The registrant's short address links to its own explorer page. **Read the posting** opens the page the agent read, and **Show that line on the page** jumps to each saved quote. A merged job shows both copies.
 - **Dropped jobs,** grouped by reason.
 - **Tailor your resume to one match:** add a note (or click one of the examples), and see the five honesty-gate rules and each bullet beside its resume line.
 
@@ -1203,7 +1223,7 @@ macOS or Linux: `cp solutions/hunter.py job_hunt/hunter.py`, and so on.
 
 **Stretch goals**
 
-- **Read the chain yourself.** Run your hunt with `CHAIN_MODE=live`, and look up the [verifier](https://explorer.glassnet.prismo.network/address/0x0733bb21a1e6b8a6580e132902b9ff8f9c3290dd) and the [registry](https://explorer.glassnet.prismo.network/address/0x2f6195b73a3d56e114b0a7ac6fb02b328f19f53b) on the Glassnet explorer. Find one sample posting's registration, and one of the [curator's](https://explorer.glassnet.prismo.network/address/0xf952427b1799B975f7A417aB4b22647AfE882F62).
+- **Read the chain yourself.** Run your hunt with `CHAIN_MODE=live`, and look up the [verifier](https://explorer.glassnet.prismo.network/address/0x0733bb21a1e6b8a6580e132902b9ff8f9c3290dd) and the [registry](https://explorer.glassnet.prismo.network/address/0x2f6195b73a3d56e114b0a7ac6fb02b328f19f53b) on the Glassnet explorer. Find one sample posting's registration (the `on chain` link under its badge goes straight there), and one of the [curator's](https://explorer.glassnet.prismo.network/address/0xf952427b1799B975f7A417aB4b22647AfE882F62).
 - **Guess the hidden profile.** The proof hides the pay floor, but every proof shows its facts and its keep bit. From the sample proofs in `proofs/` and `proofs/planted/` (`python -m job_hunt.chain <file>` prints each), what can you say about the profile? How many proofs would pin the floor down?
 - **Prove a rule of your own** (advanced; Linux, macOS or WSL). The host's prover isn't in this repo, but EZKL is open source: install `ezkl==23.0.5`, turn a one-line rule of your own (say, pay at or above a floor) into a circuit, and make a proof. Then explain why this app would still call a proof about your own profile REJECTED: it accepts only the profile pinned in `chain.json`.
 - **Stricter freshness.** Change `MAX_PROOF_AGE` to 24 hours and run with `CHAIN_MODE=live`. Which samples go STALE, and what would an employer have to do every day?

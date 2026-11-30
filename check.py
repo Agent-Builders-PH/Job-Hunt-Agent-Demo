@@ -232,6 +232,26 @@ def recorded_answers() -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def fake_tx(address: str, posting: str, what: str) -> str:
+    """A made-up transaction hash for a record the fake node invented (never one on Glassnet)."""
+    return "0x" + hashlib.sha256(f"{address}/{posting}/{what}".encode()).hexdigest()
+
+
+def tx_page(tx_hash: str) -> str:
+    """The explorer page of one transaction: chain.json's explorer, /tx/, the hash."""
+    return f"{json.loads((ROOT / 'chain.json').read_text(encoding='utf-8'))['explorer'].rstrip('/')}/tx/{tx_hash}"
+
+
+def recorded_tx(address: str, posting: str) -> str:
+    """The transaction that registered one record, as chain_cache/ recorded it: Glassnet's own answer."""
+    from job_hunt import chain
+    answer = recorded_answers().get("log_answers", {}).get(f"{address.lower()}/{posting}")
+    assert answer, f"chain_cache/glassnet.json holds no log answer for {address[:6]}… and this posting. {HOST_FIX}"
+    entries = [e for e in answer["response"]["result"] if e["topics"][0] == chain.REGISTERED_TOPIC]
+    assert entries, f"the recorded log of {address[:6]}… for this posting has no Registered entry. {HOST_FIX}"
+    return max(entries, key=lambda e: (int(e["blockNumber"], 16), int(e["logIndex"], 16)))["transactionHash"]
+
+
 class FakeGlassnet:
     """Stands in for Prismo's node in the live-mode checks, so no offline check touches the network.
 
@@ -245,36 +265,85 @@ class FakeGlassnet:
     a body that is not JSON (a str), or a failure to raise (an httpx exception).
     records= adds registry records of its own, registered two hours and confirmed one hour before
     now (days_old days earlier still).
+
+    The registry's log (eth_getLogs) holds one Registered entry per record, in the block of its
+    registeredAt, and a Confirmed entry when it was confirmed later. A recorded record keeps the
+    transaction hash Glassnet gave; a record of its own gets a made-up one (fake_tx). Its blocks are
+    one second apart, so block number n was made at time n, and it refuses a page of more than
+    1,000 blocks, as Glassnet does. logs= replaces every eth_getLogs answer, like verifier=.
     """
 
-    def __init__(self, verifier=None, registry=None, days_old: int = 0, chain_id: int = 101001000, records=None):
+    def __init__(self, verifier=None, registry=None, days_old: int = 0, chain_id: int = 101001000, records=None,
+                 logs=None):
         self.verifier, self.registry, self.days_old, self.chain_id = verifier, registry, days_old, chain_id
         self.records = records or {}       # extra registry records: {(address, posting id): (facts, title hash)}
+        self.logs = logs
+        self.now = int(time.time())        # the fake chain's clock, and its newest block
         self.calls, self.cache = [], recorded_answers()
 
     def _verdict(self, data: str) -> dict:
         known = self.cache["verifier_answers"].get(hashlib.sha256(bytes.fromhex(data[2:])).hexdigest())
         return known["response"] if known else REVERTED
 
-    def _record(self, data: str) -> dict:
-        from job_hunt import chain
-        assert data[2:10] == chain.GET_SELECTOR, "the registry call should start with the selector of get(address,bytes32)"
-        address, posting = "0x" + data[34:74], "0x" + data[74:138]
-        since_recording = time.time() - datetime.fromisoformat(
-            self.cache["recorded_at"].replace("Z", "+00:00")).timestamp()
+    def _words(self, address: str, posting: str) -> list[int]:
+        """The ten words get(address, posting) returns on this fake chain."""
+        since_recording = self.now - datetime.fromisoformat(self.cache["recorded_at"].replace("Z", "+00:00")).timestamp()
         move = int(since_recording) - self.days_old * 86400
         known = self.cache["registry_answers"].get(f"{address}/{posting}")
         words = [0] * 10
         if (address, posting) in self.records:
             facts, title_hash = self.records[(address, posting)]
             ago = 3600 + self.days_old * 86400
-            words = [int(address, 16), int(time.time()) - ago - 3600, int(time.time()) - ago, int(title_hash, 16), *facts]
+            words = [int(address, 16), self.now - ago - 3600, self.now - ago, int(title_hash, 16), *facts]
         elif known:
             text = known["response"]["result"][2:]
             words = [int(text[i: i + 64], 16) for i in range(0, 640, 64)]
             if words[0]:
                 words[1], words[2] = words[1] + move, words[2] + move
+        return words
+
+    def _record(self, data: str) -> dict:
+        from job_hunt import chain
+        assert data[2:10] == chain.GET_SELECTOR, "the registry call should start with the selector of get(address,bytes32)"
+        words = self._words("0x" + data[34:74], "0x" + data[74:138])
         return {"result": "0x" + "".join(f"{w:064x}" for w in words)}
+
+    def entries(self) -> list[dict]:
+        """The registry's log on this fake chain: a Registered entry per record, a Confirmed one if confirmed since."""
+        from job_hunt import chain
+        pairs = {tuple(key.split("/")) for key in self.cache["registry_answers"]} | set(self.records)
+        found = []
+        for address, posting in sorted(pairs):
+            words = self._words(address, posting)
+            if not words[0]:
+                continue
+            tags = ["0x" + address[2:].rjust(64, "0"), posting]
+            recorded = ([] if (address, posting) in self.records else
+                        self.cache.get("log_answers", {}).get(f"{address}/{posting}", {}).get("response", {}).get("result", []))
+            hashes = {e["topics"][0]: e["transactionHash"] for e in recorded}
+            found.append({"address": FAKE_REGISTRY, "topics": [chain.REGISTERED_TOPIC, *tags],
+                          "data": "0x" + "".join(f"{w:064x}" for w in words[3:]), "blockNumber": hex(words[1]),
+                          "logIndex": "0x0", "removed": False,
+                          "transactionHash": hashes.get(chain.REGISTERED_TOPIC) or fake_tx(address, posting, "registered")})
+            if words[2] > words[1]:
+                found.append({"address": FAKE_REGISTRY, "topics": [chain.CONFIRMED_TOPIC, *tags],
+                              "data": f"0x{words[2]:064x}", "blockNumber": hex(words[2]), "logIndex": "0x0",
+                              "removed": False,
+                              "transactionHash": hashes.get(chain.CONFIRMED_TOPIC) or fake_tx(address, posting, "confirmed")})
+        return found
+
+    def _logs(self, ask: dict) -> dict:
+        first, last = int(ask["fromBlock"], 16), int(ask["toBlock"], 16)
+        if last - first > 1000:
+            return {"error": {"code": -32000, "message": "block range too large, max range: 1000"}}
+        assert ask.get("address") == FAKE_REGISTRY, "ask the registry's log: the registry address from chain.json"
+        wanted = ask.get("topics") or []
+        match = lambda topics: all(w is None or topics[i] in (w if isinstance(w, list) else [w]) for i, w in enumerate(wanted))
+        return {"result": [e for e in self.entries() if first <= int(e["blockNumber"], 16) <= last and match(e["topics"])]}
+
+    def _block(self, which: str) -> dict:
+        number = self.now if which == "latest" else int(which, 16)
+        return {"result": None if number > self.now else {"number": hex(number), "timestamp": hex(number)}}
 
     def handle(self, request):
         import httpx
@@ -283,8 +352,20 @@ class FakeGlassnet:
         self.calls.append(SimpleNamespace(method=method, params=params, url=str(request.url)))
         if method == "eth_chainId":
             return httpx.Response(200, json={"jsonrpc": "2.0", "id": ask["id"], "result": hex(self.chain_id)})
+        if method == "eth_blockNumber":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": ask["id"], "result": hex(self.now)})
+        if method in ("eth_getBlockByNumber", "eth_getLogs"):
+            if method == "eth_getLogs" and self.logs is not None:
+                if isinstance(self.logs, Exception):
+                    raise self.logs
+                if isinstance(self.logs, str):
+                    return httpx.Response(502, text=self.logs)
+            answer = self._block(params[0]) if method == "eth_getBlockByNumber" else (self.logs or self._logs(params[0]))
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": ask["id"],
+                                             **{k: v for k, v in answer.items() if k in ("result", "error")}})
         assert method == "eth_call", f"the agent only reads the chain: it should never send {method}"
-        assert params[1] == "latest", 'ask about the "latest" block'
+        assert params[1] != "latest" and int(params[1], 16) <= self.now, \
+            "ask at one pinned block number (not 'latest'), so a node still syncing can't answer from an old state"
         to, data = params[0]["to"], params[0]["data"]
         assert to in (FAKE_VERIFIER, FAKE_REGISTRY), "call the verifier or the registry address from chain.json"
         scripted = self.verifier if to == FAKE_VERIFIER else self.registry
@@ -315,12 +396,12 @@ def fake_glassnet(**script):
                     "verifier": FAKE_VERIFIER, "registry": FAKE_REGISTRY}
         (Path(tmp) / "chain.json").write_text(json.dumps(deployed), encoding="utf-8")
         settings.CHAIN_MODE, settings.GLASSNET_RPC_URL, settings.CHAIN_JSON = "live", FAKE_RPC, Path(tmp) / "chain.json"
-        chain._RIGHT_CHAIN.clear()
+        chain._RIGHT_CHAIN.clear(), chain._BLOCK_TIMES.clear(), chain._LATEST.clear(), chain._PINNED.clear()
         try:
             yield fake
         finally:
             settings.CHAIN_MODE, settings.GLASSNET_RPC_URL, settings.CHAIN_JSON = saved
-            chain._RIGHT_CHAIN.clear()
+            chain._RIGHT_CHAIN.clear(), chain._BLOCK_TIMES.clear(), chain._LATEST.clear(), chain._PINNED.clear()
 
 
 def proof_data(name: str) -> dict:
@@ -1342,7 +1423,7 @@ def recorded_answers_cover_the_sample_proofs():
         assert chain.accepts(staged["calldata"]).rejected, f"Glassnet's rejection of the stage edit is not recorded. {HOST_FIX}"
     how = "the deployed contracts" if cache["route"] == "deployed" else "an eth_call override (contracts not deployed yet)"
     print(f"      recorded {cache['recorded_at']} through {how}: {len(cache['verifier_answers'])} verifier answers, "
-          f"{len(cache['registry_answers'])} registry answers")
+          f"{len(cache['registry_answers'])} registry answers, {len(cache.get('log_answers') or {})} log answers")
 
 
 @offline(3)
@@ -1451,11 +1532,13 @@ def live_mode_only_reads_the_chain():
         nothing = chain.registered(employer, "0x" + "00" * 32)
     assert verdict.accepted, f"the fake node replays Glassnet's 'accepted'; got '{verdict.status}': {verdict.detail}"
     methods = [c.method for c in node.calls]
-    assert set(methods) == {"eth_chainId", "eth_call"} and methods.count("eth_chainId") == 1, \
-        f"live mode needs eth_chainId once and eth_call per question, and nothing else; it sent {methods}"
+    assert set(methods) == {"eth_chainId", "eth_blockNumber", "eth_call"} and methods.count("eth_chainId") == 1, \
+        f"live mode needs eth_chainId once, the newest block, and eth_call per question, and nothing else; it sent {methods}"
     assert all(c.url.startswith(FAKE_RPC) for c in node.calls), "every request goes to GLASSNET_RPC_URL"
-    assert node.asked(FAKE_VERIFIER)[0].params == [{"to": FAKE_VERIFIER, "data": good}, "latest"], \
-        'the verify call is eth_call [{"to": verifier, "data": calldata}, "latest"]'
+    pinned = node.asked(FAKE_VERIFIER)[0].params[1]
+    assert node.asked(FAKE_VERIFIER)[0].params == [{"to": FAKE_VERIFIER, "data": good}, pinned] and pinned == hex(node.now), \
+        'the verify call is eth_call [{"to": verifier, "data": calldata}, <the newest block, pinned>]'
+    assert all(c.params[1] == pinned for c in node.calls if c.method == "eth_call"), "every read of a run is at the same block"
     asked = node.asked(FAKE_REGISTRY)[0].params[0]["data"]
     assert asked == "0x7b82d74e" + employer[2:].lower().rjust(64, "0") + job.posting_id[2:], \
         "the registry call is the selector of get(address,bytes32), the address padded to 32 bytes, then the posting id"
@@ -1976,6 +2059,181 @@ def recorded_answers_cover_every_proof_file():
             assert any(line.startswith("CURATED PROOF") for line in said), \
                 f"proofs/{path.name} is the curator's, and cached mode does not say CURATED PROOF:\n" + "\n".join(said) + f"\n{HOST_FIX}"
     print(f"      {len(files)} proof files, {len(curated)} of them curated")
+
+
+# ---------------------------------------------------------------- Phase 3: every proof links to its transaction
+
+@offline(3)
+def every_proven_job_links_to_its_transaction_on_the_explorer():
+    """The badge line, the repost note, --share, --verify and the browser page link to the registration on chain."""
+    from agno.agent import Agent
+    import app
+    import hunt
+    from job_hunt import jobs, proof
+    need_hunter_tools(), need_save_job(), need_scoring(), need_proof_checks()
+    with scratch() as tmp, mock.patch.object(Agent, "run", scripted_hunter()):
+        board = proof.employers()["TrabahoBoard"][0]
+        out = hunt.hunt_jobs(say=quiet)
+        lines = hunt.shortlist_lines(out)
+        reloaded = hunt.load_shortlist()
+        page = [app.match_json(hunt, n, m) for n, m in enumerate(out.shortlist, 1)]
+        hunt.share(1, say=quiet)
+        bundle = json.loads((tmp / "out" / "share-bituin-labs-junior-ai-engineer.json").read_text(encoding="utf-8"))
+        # A shared file whose link points elsewhere, and a proof file with a link label: --verify uses neither.
+        elsewhere = "0x" + "ab" * 32
+        lie = json.loads(json.dumps(bundle))
+        lie["on_chain"].update(registered_tx=elsewhere, registered_link=f"https://explorer.evil.example/tx/{elsewhere}")
+        lie["proof"].update(registered_tx=elsewhere, explorer="https://explorer.evil.example")
+        (tmp / "lie.json").write_text(json.dumps(lie), encoding="utf-8")
+        said = []
+        hunt.verify_file(str(tmp / "lie.json"), say=said.append)
+        first = out.shortlist[0]
+        want = {m.job.company: recorded_tx(proof.addresses_for(m.job.company)[0], m.job.posting_id) for m in out.shortlist}
+        repost = first.reposts[0] if first.reposts else {}
+        board_tx = recorded_tx(board, jobs.posting_id(repost.get("url", "")))
+    assert [m.badge for m in out.shortlist] == ["PROVEN"] * 3, f"the samples should be PROVEN: {[m.badge for m in out.shortlist]}"
+    for m in out.shortlist:
+        assert m.registered_tx == want[m.job.company], \
+            f"{m.job.company}: the registration's transaction should be the recorded one, {want[m.job.company][:12]}…; got '{m.registered_tx}'"
+        at = lines.index(" " * 8 + hunt.badge_line(m))
+        assert lines[at + 1] == f"        on chain   {tx_page(m.registered_tx)}", \
+            f"the line under {m.job.company}'s badge should link to its transaction on the explorer; got: {lines[at + 1]}"
+    assert repost.get("tx") == board_tx and f"          on chain   {tx_page(board_tx)}" in lines, \
+        "the repost note should link to the job board's own registration on the explorer"
+    assert [m.registered_tx for m in reloaded] == [m.registered_tx for m in out.shortlist], \
+        "the transactions should be saved with the shortlist, for --share and the browser page"
+    assert page[0]["registered_link"] == tx_page(want["Bituin Labs"]) and page[0]["registrant_link"].endswith(
+        "/address/" + first.registrant_address) and page[0]["reposts"][0]["link"] == tx_page(board_tx), \
+        "the browser page gets each link: the registration, the registrant's address, the repost's registration"
+    assert bundle["on_chain"]["registered_tx"] == want["Bituin Labs"] and \
+        bundle["on_chain"]["registered_link"] == tx_page(want["Bituin Labs"]), "the shared file carries the hash and the link"
+    text = "\n".join(said)
+    assert f"on chain   {tx_page(want['Bituin Labs'])}" in text and "evil" not in text and elsewhere not in text, \
+        f"--verify looks the transaction up on the chain again; a link in the file is never used:\n{text}"
+    ui = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+    assert "View on the Prismo explorer" in ui and 'rel="noopener"' in ui and "registered_link" in ui, \
+        "ui/index.html should show the link: View on the Prismo explorer, in a new tab with rel=\"noopener\""
+    print(f"      on chain   {tx_page(want['Bituin Labs'])}")
+
+
+@offline(3)
+def a_curated_proof_links_to_the_curators_transaction():
+    import hunt
+    from job_hunt import chain, jobs, proof, settings
+    need_scoring(), need_proof_checks()
+    job = real_job()
+    with scratch() as tmp:
+        with_curator(tmp, job)
+        with fake_glassnet(records={(CURATOR, job.posting_id): (jobs.facts(job), job.title_hash)}) as node:
+            m = hunt.Match(job, 70)
+            hunt.check_match(m, proof.load(job), chain.now())
+            pages = [c.params[0] for c in node.calls if c.method == "eth_getLogs"]
+        lines = [hunt.badge_line(m), *hunt.record_lines(m)]
+        # The host's own curated proofs, in cached mode: the transactions Glassnet gave.
+        settings.EMPLOYERS_JSON, settings.PROOFS_DIR = ROOT / "employers.json", ROOT / "proofs"
+        vouching = proof.curator_addresses()
+        checked = 0
+        for path in sorted((ROOT / "proofs").glob("*.json")):
+            label = json.loads(path.read_text(encoding="utf-8"))
+            curator = next((a for a in vouching if a.lower() == str(label.get("employer", "")).lower()), "")
+            if not curator:
+                continue
+            said = []
+            hunt.verify_file(str(path), say=said.append)
+            link = tx_page(recorded_tx(curator, str(label.get("posting_id", ""))))
+            assert said[said.index(next(s for s in said if s.startswith("CURATED PROOF"))) + 1] == f"on chain   {link}", \
+                f"proofs/{path.name}: the line under CURATED PROOF should link to the curator's transaction:\n" + "\n".join(said)
+            checked += 1
+    registered, confirmed = fake_tx(CURATOR, job.posting_id, "registered"), fake_tx(CURATOR, job.posting_id, "confirmed")
+    assert m.badge == "CURATED PROOF" and m.registered_tx == registered and m.confirmed_tx == confirmed, \
+        f"a curated proof links to the curator's registration and its latest confirmation; got {m.badge}, " \
+        f"'{m.registered_tx}', '{m.confirmed_tx}'"
+    assert lines[1:] == [f"on chain   {tx_page(registered)}", f"confirmed  {tx_page(confirmed)}"], "\n".join(lines)
+    padded = "0x" + CURATOR[2:].rjust(64, "0")
+    assert len(pages) == 2 and all(int(p["toBlock"], 16) - int(p["fromBlock"], 16) < 1000 and p["topics"][1:] ==
+                                   [padded, job.posting_id] for p in pages), \
+        f"live mode asks one page of at most 1,000 blocks for each transaction, tagged with the address and posting: {pages}"
+    print(f"      {checked} curated proof files link to the curator's transaction")
+
+
+@offline(3)
+def no_transaction_found_or_no_answer_shows_no_link():
+    """No log entry, or no answer from the chain: no link, and the badge is exactly what it was."""
+    import httpx
+    import hunt
+    from job_hunt import chain, proof, settings
+    need_proof_checks()
+    job = job_of(1)
+    stranger = {"address": FAKE_REGISTRY, "transactionHash": "0x" + "11" * 32, "blockNumber": "0x1", "logIndex": "0x0",
+                "topics": [chain.REGISTERED_TOPIC, "0x" + "00" * 32, "0x" + "00" * 32], "data": "0x"}
+    replies = {"no log entry found": {"result": []}, "a timeout": httpx.ReadTimeout("timed out"),
+               "a reply that is not JSON": "<html>502 Bad Gateway</html>", "a node error": OUT_OF_GAS,
+               "an entry about another record": {"result": [stranger]}}
+    seen = {}
+    with scratch() as tmp:
+        employer = proof.addresses_for(job.company)[0]
+        for what, reply in replies.items():
+            with fake_glassnet(logs=reply):
+                m = hunt.Match(job, 86)
+                hunt.check_match(m, sample_proof(1), chain.now())
+                seen[what] = m, chain.history(chain.registered(employer, job.posting_id).record, job.posting_id)
+        # Cached mode, with a recording made before the log was recorded.
+        cache = recorded_answers()
+        cache.pop("log_answers", None)
+        settings.CHAIN_CACHE = tmp / "glassnet.json"
+        settings.CHAIN_CACHE.write_text(json.dumps(cache), encoding="utf-8")
+        old = hunt.Match(job, 86)
+        hunt.check_match(old, sample_proof(1), chain.now())
+        seen["cached mode with no recorded log"] = old, chain.history(chain.registered(employer, job.posting_id).record,
+                                                                      job.posting_id)
+    for what, (m, history) in seen.items():
+        assert m.badge == "PROVEN" and m.registrant.startswith("Bituin Labs") and m.proven, \
+            f"{what}: the badge does not depend on the link; got {m.badge}: {m.reason}"
+        assert not m.registered_tx and not hunt.record_lines(m) and "on chain" not in "\n".join(hunt._match_lines(1, m, 30)), \
+            f"{what}: no transaction, so no link"
+        if what == "no log entry found":
+            assert history.status == "no transaction found", f"an empty log is 'no transaction found'; got '{history.status}'"
+        else:
+            assert history.status == "not checked" and history.detail, \
+                f"{what}: could not ask is 'not checked', never 'no transaction found'; got '{history.status}'"
+    assert "CHAIN_MODE=live" in seen["cached mode with no recorded log"][1].detail, "say how to ask Prismo: CHAIN_MODE=live"
+
+
+@offline(3)
+def cached_mode_serves_the_recorded_transactions():
+    from job_hunt import chain, proof
+    cache = recorded_answers()
+    assert cache.get("log_answers"), f"chain_cache/glassnet.json holds no log answers, so no proof gets a link. {HOST_FIX}"
+    records = 0
+    with scratch():
+        registry = str(chain.config()["registry"]).lower()
+        for key, answer in cache["log_answers"].items():
+            address, posting = key.split("/")
+            entries = answer["response"]["result"]
+            assert all(str(e.get("address", "")).lower() == registry for e in entries), \
+                f"a recorded log entry for {address[:6]}… is not the registry's. {HOST_FIX}"
+            record = chain.registered(address, posting).record
+            history = chain.history(record, posting) if record else None
+            if record is None:
+                assert not entries, f"{address[:6]}… registered nothing for {posting[:10]}…, yet its log has entries. {HOST_FIX}"
+                continue
+            assert history.status == "found" and history.registered.hash == recorded_tx(address, posting), \
+                f"cached mode should serve the recorded transaction for {address[:6]}…; got {history.status}: {history.detail}"
+            records += 1
+        # The same three samples asked live (the fake node replays Glassnet's transactions): the same links.
+        for n in PROVEN_FIELDS:
+            job = job_of(n)
+            address = proof.addresses_for(job.company)[0]
+            cached = chain.history(chain.registered(address, job.posting_id).record, job.posting_id)
+            with fake_glassnet() as node:
+                live = chain.history(chain.registered(address, job.posting_id).record, job.posting_id)
+            sent = {c.method for c in node.calls}
+            assert live.registered and live.registered.link == cached.registered.link, \
+                f"{job.company}: live and cached mode should give the same link; got {live.status}: {live.detail}"
+            assert sent <= chain.READ_ONLY and sent >= {"eth_getLogs", "eth_getBlockByNumber"}, \
+                f"the transaction is found with read-only calls (eth_getBlockByNumber, eth_getLogs); it sent {sent}"
+    assert records >= len(PROVEN_FIELDS), f"the recording should link at least the {len(PROVEN_FIELDS)} sample records. {HOST_FIX}"
+    print(f"      {records} recorded records, each with the transaction that registered it")
 
 
 @live(3)

@@ -47,7 +47,10 @@ class Match:
     registrant: str = ""                                # who registered the posting: 'Bituin Labs (0x7b6a…5491)'
     confirmed_at: str = ""                              # when the employer last confirmed it (UTC, ISO format)
     curated: bool = False                               # the record is the community curator's, not the employer's
-    reposts: list[dict] = field(default_factory=list)   # the job's other links: {"url", "badge", "reason"}
+    reposts: list[dict] = field(default_factory=list)   # the job's other links: {"url", "badge", "reason"}, and "tx"
+    registrant_address: str = ""                        # the registrant's full address, for its explorer page
+    registered_tx: str = ""                             # the transaction that registered the record (from the chain)
+    confirmed_tx: str = ""                              # the latest one that confirmed it since, when there is one
 
 
 @dataclass
@@ -129,6 +132,8 @@ def check_match(m: Match, found: proof.Proof, now: datetime, resume: Resume | No
     if found.record is not None:
         m.registrant = proof.registrant(found.record)
         m.confirmed_at = found.record.confirmed_at.isoformat()
+        m.registrant_address = found.record.employer
+        m.registered_tx, m.confirmed_tx = transactions(found.record, found.posting_id)
     if grounded.unproven and resume is not None and wants is not None:
         # A downgraded field is Unclear now, so the job is scored again: a misread can't keep its points.
         m.score, m.reasons = score.fit_score(job, resume, wants)
@@ -143,8 +148,37 @@ def check_match(m: Match, found: proof.Proof, now: datetime, resume: Resume | No
             origin = proof.check_link(job.company, link)
             if not origin.ok:
                 label = proof.badge(origin)
-                m.reposts.append({"url": link, "badge": label, "reason": origin.reason})
+                repost = {"url": link, "badge": label, "reason": origin.reason}
+                other = registered_elsewhere(job.company, link) if "registered by" in origin.reason else None
+                if other is not None and f"registered by {proof.name_of(other.employer)}," in origin.reason:
+                    # Another listed employer registered this link, the one the note names: where on chain.
+                    repost.update(registrant_address=other.employer,
+                                  tx=transactions(other, jobs.posting_id(link))[0])
+                m.reposts.append(repost)
                 m.notes.append(f"the copy on {jobs.host(link)} is {label}: {origin.reason}")
+
+
+def transactions(record: chain.Record, posting_id: str) -> tuple[str, str]:
+    """The hashes of the transactions behind a record: (the registration, the latest confirmation).
+
+    Read from the registry's log on the chain (or the recorded answers), never from a proof file.
+    '' for one that was not found, or when the chain gave no answer: the badge never depends on it.
+    """
+    history = chain.history(record, posting_id)
+    return (history.registered.hash if history.registered else "",
+            history.confirmed.hash if history.confirmed else "")
+
+
+def registered_elsewhere(company: str, url: str) -> chain.Record | None:
+    """The record another listed employer holds for this link (a repost), the one the repost note names."""
+    posting, own = jobs.posting_id(url), {a.lower() for a in proof.addresses_for(company)}
+    for addresses in proof.employers().values():
+        for address in addresses:
+            if address.lower() not in own:
+                record = chain.registered(address, posting).record
+                if record is not None:
+                    return record
+    return None
 
 
 def made_for_another_profile(wants: Wants) -> bool:
@@ -350,11 +384,37 @@ def badge_line(m: Match) -> str:
     return f"{m.badge}  {jobs.host(job.url)}{backed}"
 
 
+def chain_lines(registered_tx: str, confirmed_tx: str = "") -> list[str]:
+    """The lines under a registrant: its transactions as links to the Prismo explorer.
+
+        on chain   https://explorer.glassnet.prismo.network/tx/0x…     the registration
+        confirmed  https://explorer.glassnet.prismo.network/tx/0x…     the latest confirmation, if any
+    """
+    return [f"{label}{chain.tx_link(tx)}" for label, tx in (("on chain   ", registered_tx), ("confirmed  ", confirmed_tx))
+            if chain.tx_link(tx)]
+
+
+def record_lines(m: Match) -> list[str]:
+    """The explorer links that go with the badge line: only for a badge that names who registered the posting."""
+    return chain_lines(m.registered_tx, m.confirmed_tx) if m.registrant else []
+
+
+def repost_lines(m: Match, note: str) -> list[str]:
+    """The explorer link that goes with a repost note: the transaction of whoever registered that copy."""
+    for r in m.reposts:
+        if note == f"the copy on {jobs.host(r['url'])} is {r['badge']}: {r['reason']}":
+            return chain_lines(str(r.get("tx", "")))
+    return []
+
+
 def _match_lines(n: int, m: Match, width: int) -> list[str]:
     job, pad = m.job, " " * 8
     lines = [f"{n:>2}. {m.score:>2}  {f'{job.title}, {job.company}':<{width}}  {job.setup:<7} {jobs.pay_text(job)}"]
     lines.append(f"{pad}{badge_line(m)}")
-    lines += [f"{pad}! {note}" for note in [*job.notes, *m.notes]]
+    lines += [f"{pad}{line}" for line in record_lines(m)]
+    for note in [*job.notes, *m.notes]:
+        lines.append(f"{pad}! {note}")
+        lines += [f"{pad}  {line}" for line in repost_lines(m, note)]
     if any(jobs.is_injection_flag(flag) for flag in job.red_flags):
         lines.append(f"{pad}! posting text tried to give the agent instructions (ignored)")
     if check_these(job):
@@ -449,7 +509,8 @@ def share(number: int, say=print) -> int:
     if not 1 <= number <= len(shortlist):
         say(f"There is no match number {number}. Pick 1 to {len(shortlist)}.")
         return 1
-    job = shortlist[number - 1].job
+    match = shortlist[number - 1]
+    job = match.job
     proof_file = settings.PROOFS_DIR / f"{job.id}.json"
     if not proof_file.exists():
         say(f"Match {number} ({job.title}, {job.company}) has no proof file, so there is nothing others could check.")
@@ -461,11 +522,21 @@ def share(number: int, say=print) -> int:
         return 1
     bundle = {"format": SHARE_FORMAT, "shared_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "job": job.to_dict(), "proof": its_proof}
+    link = chain.tx_link(match.registered_tx)
+    if link:
+        bundle["on_chain"] = {
+            "note": "Where the record behind this proof was written, as the sharer's last hunt found it on the chain. "
+                    "For people to click; python hunt.py --verify ignores it and asks the chain again.",
+            "registrant": match.registrant, "registrant_address": match.registrant_address,
+            "registered_tx": match.registered_tx, "registered_link": link,
+            "confirmed_tx": match.confirmed_tx, "confirmed_link": chain.tx_link(match.confirmed_tx)}
     path = settings.OUT_DIR / f"share-{job.id}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(bundle, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     say(f"Saved: out/{path.name}")
     say(f"It holds the job ({job.title}, {job.company}), the quotes behind each field, and its proof.")
+    if link:
+        say(f"And where its record was written on chain: {link}")
     say(f"Post that file in the group. Anyone can check it for themselves: python hunt.py --verify out/{path.name}")
     return 0
 
@@ -527,11 +598,15 @@ def verify_file(path: str, say=print) -> int:
         say(str(e))
         return 1
     say(badge_line(m))
+    for line in record_lines(m):        # looked up on the chain just now: a link in the file is never used
+        say(line)
     checks_out = (proof.PROVEN, proof.PARTLY_PROVEN, proof.CURATED)   # CURATED PROOF: checks out as the curator's word
     if m.badge in checks_out:
         say(m.reason)
     for note in m.notes:
         say(f"! {note}")
+        for line in repost_lines(m, note):
+            say(f"  {line}")
     if chain.route_note():
         say(f"({chain.route_note()})")
     return 0 if m.badge in checks_out else 1
@@ -658,9 +733,15 @@ def curate(say=print) -> int:
         say(f"Nothing on this shortlist can get a curated proof, so {_where(target)} was not changed.")
         return 1
     if target.exists():
+        # A job curated earlier keeps the row its proof and its record on chain were made from. Claude may
+        # read the page a little differently today; the curator vouched for what was registered then.
+        curated = {r.get("job_id"): r for r in before if isinstance(r, dict)
+                   and (settings.PROOFS_DIR / f"{r.get('job_id')}.json").exists()}
+        found_again = [curated[r["job_id"]] for r in rows if r["job_id"] in curated]
+        rows = [r for r in rows if r["job_id"] not in curated]
         new_ids = {r["job_id"] for r in rows} | {r["posting_id"] for r in rows}
-        earlier = [r for r in before if isinstance(r, dict) and r.get("job_id") not in new_ids
-                   and r.get("posting_id") not in new_ids and (settings.PROOFS_DIR / f"{r.get('job_id')}.json").exists()]
+        earlier = [r for r in curated.values() if r not in found_again
+                   and r.get("job_id") not in new_ids and r.get("posting_id") not in new_ids] + found_again
     rows = earlier + rows
     text = json.dumps({
         "note": CURATE_NOTE,

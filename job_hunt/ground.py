@@ -61,13 +61,19 @@ def ground(job: Job, proof: Proof) -> Grounded:
     """Sort the fields Claude stated into proven and unproven, and downgrade the unproven ones."""
     proven, unproven = [], []
     # TODO 8: check each field Claude stated against the proof.
-    #   for name in GROUNDED_FIELDS:         # title, setup, open_to_ph, shift, pay, status
-    #       if not job.claims(name):
-    #           continue                     # the page didn't say, so there is nothing to prove
-    #       if matches(job, name, proof):
-    #           proven.append(name)
-    #       else:
-    #           unproven.append(name)
-    #           job.downgrade(name)          # becomes Unclear (pay: not listed), then the job is scored again
-    #   return Grounded(proven, unproven)
+    #
+    # What to do: delete the raise line at the bottom of this function, and put the loop in its
+    # place. The for line starts with 4 spaces, like this comment; each line inside it 4 more.
+    # MODULE.md section 7 shows the whole function: everything down to proven, unproven = [], []
+    # is already here, so paste from the for line down.
+    #
+    # for name in GROUNDED_FIELDS:            # title, setup, open_to_ph, shift, pay, status
+    #     if not job.claims(name):
+    #         continue                        # the page didn't say, so there is nothing to prove
+    #     if matches(job, name, proof):
+    #         proven.append(name)
+    #     else:
+    #         unproven.append(name)
+    #         job.downgrade(name)             # becomes Unclear (pay: not listed), then the job is scored again
+    # return Grounded(proven, unproven)
     raise NotImplementedError("TODO 8: write the loop in ground() in job_hunt/ground.py")

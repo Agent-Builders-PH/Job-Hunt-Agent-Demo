@@ -162,6 +162,11 @@ def _save_job(url: str, title: str, company: str, setup: str, open_to_ph: str, s
 
 # TODO 4: the form Claude fills in for every posting, and the strict tool around it.
 #
+# What to do: delete BOTH lines at the very bottom of this file, SAVE_JOB_SCHEMA = {} and
+# save_job = None, and paste the code from MODULE.md section 6 in their place. Start at the
+# left edge: no spaces before SAVE_JOB_SCHEMA or save_job. If save_job = None is still below
+# your code, it wipes your tool out and check.py keeps saying TODO.
+#
 # SAVE_JOB_SCHEMA is a JSON Schema: {"type": "object", "properties": {...}, "required": [...],
 # "additionalProperties": False}. Its properties, in this order:
 #
@@ -195,19 +200,20 @@ def _save_job(url: str, title: str, company: str, setup: str, open_to_ph: str, s
 #       "properties": {"title": {"type": "string"}, "setup": {"type": "string"}, "open_to_ph": {"type": "string"},
 #                      "shift": {"type": "string"}, "pay": {"type": "string"}, "status": {"type": "string"}},
 #       "required": ["title", "setup", "open_to_ph", "shift", "pay", "status"],
-#       "additionalProperties": False,          <- the nested object needs it too
+#       "additionalProperties": False,          # the nested object needs it too
 #   },
 #
 # Strict mode, as in Episode 2: list EVERY property in "required" (evidence too), and no minimum,
 # maximum or length limits anywhere.
 #
-# Then the tool:
-#   save_job = Function(
-#       name="save_job",
-#       description="Save one job you have read. Once per posting.",
-#       parameters=SAVE_JOB_SCHEMA,
-#       strict=True,
-#       entrypoint=_save_job,       <- the Python above: every lock lives there
-#   )
+# Then the tool, below the schema:
+#
+# save_job = Function(
+#     name="save_job",
+#     description="Save one job you have read. Once per posting.",
+#     parameters=SAVE_JOB_SCHEMA,
+#     strict=True,
+#     entrypoint=_save_job,               # the Python above: every lock lives there
+# )
 SAVE_JOB_SCHEMA = {}
 save_job = None

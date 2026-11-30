@@ -20,6 +20,11 @@ def deal_breakers(job: Job, wants: Wants) -> list[str]:
     # TODO 5: the six rules. Each rule that applies adds one reason; any reason drops the job.
     # Unclear never drops a job.
     #
+    # What to do: delete the raise line at the bottom of this function, and write the rules in
+    # its place. Each line starts with 4 spaces, like this comment (8 under an if). MODULE.md
+    # section 6 has the finished function: the def line and the docstring are already here,
+    # so paste only the lines under the docstring.
+    #
     #   rule             when it applies                                              the reason to add
     #   Closed           not job.still_open                                           "closed"
     #   Not open to PH   wants.must_be_open_to_ph and job.open_to_ph == "No"          "not open to PH"
@@ -31,17 +36,23 @@ def deal_breakers(job: Job, wants: Wants) -> list[str]:
     #   Red flag         each flag in job.red_flags, unless is_injection_flag(flag)   f"red flag: {flag}"
     #
     # The first one, to show the pattern:
-    #   reasons = []
-    #   if not job.still_open:
-    #       reasons.append("closed")
-    #   ...
-    #   return reasons
+    #
+    # reasons = []
+    # if not job.still_open:
+    #     reasons.append("closed")
+    # ...                                 # the other five rules, the same way
+    # return reasons
     raise NotImplementedError("TODO 5: write deal_breakers in job_hunt/score.py")
 
 
 def fit_score(job: Job, resume: Resume, wants: Wants) -> tuple[int, list[str]]:
     """How well a job that passed the deal-breakers fits: (score from 0 to 100, reasons)."""
     # TODO 6: four parts that add up to 100. Return (round(points), reasons).
+    #
+    # What to do: delete the raise line at the bottom of this function, and write the four parts
+    # in its place. Each line starts with 4 spaces, like this comment (8 under an if). MODULE.md
+    # section 6 has the finished function: the def line and the docstring are already here,
+    # so paste only the lines under the docstring.
     #
     #   part         points   how it's earned
     #   Skills       50       found = the post's skills where resume.mentions(skill)

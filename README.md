@@ -14,25 +14,118 @@ You'll build it in three phases: a **Hunter** agent that searches, reads and sav
 📘 **Follow [MODULE.md](MODULE.md)**. It walks you through everything, from setup to all 12 test cases.
 
 🧭 **Prefer a click-through checklist?** This repo has a walkthrough guide, [WALKTHROUGH.html](WALKTHROUGH.html), with an interactive map of how the agent works, every step with copy buttons, and tick-boxes that remember your progress. GitHub shows that file as source code, so open your local copy after cloning: `start WALKTHROUGH.html` (Windows) or `open WALKTHROUGH.html` (macOS).
+<!-- HOST: add the online walkthrough link here, the same way as Episodes 2 and 3:
+     Open the **[walkthrough guide](https://claude.ai/artifact/...)**. A copy is also in this repo as WALKTHROUGH.html. -->
 
 🖥️ **Prefer a browser?** Run `python app.py` and open http://127.0.0.1:8767: the same agent, with the four steps, the ranked shortlist and each job's proof badge. Until your TODOs are done, it shows which one the pipeline stopped at.
 
-## Get started
+## What you need
 
-```bash
+- **A laptop with PowerShell.** Every Windows 10 and 11 laptop has it. The steps below are for Windows; macOS and Linux need only small changes (see the end of "Get started").
+- **uv**, which also installs Python 3.12 for you. You don't need to install Python yourself. If you already have another Python, such as 3.13, leave it: this project makes its own 3.12. To install uv, paste this into PowerShell, then **close PowerShell and open it again**:
+  ```powershell
+  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+  ```
+  That's the official command from [docs.astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/). Type `uv --version` to check: it prints a version number.
+- **Git**, from [git-scm.com](https://git-scm.com/downloads/win). Accept the defaults. Type `git --version` to check.
+- **A code editor.** [VS Code](https://code.visualstudio.com) is free and the easiest. Notepad works too.
+- **An Anthropic API key**, from the [Claude Console](https://console.anthropic.com) → **API keys**, with a little prepaid credit. Every offline check is free. The live checks run the Hunter about four times on Claude Sonnet 5.5, plus a few Tailor calls and one real web search ($10 per 1,000 searches). Plan on a few US dollars for the whole session.
+  <!-- HOST: replace "a few US dollars" with the per-person cost you measured in rehearsal. -->
+- **The day's dollar rate (USD to PHP)**, which the host shares, for example `56`. Code uses it to turn pay in dollars into pesos.
+- **Nothing for the chain.** No wallet, no key, no account.
+
+## Get started (Windows PowerShell)
+
+Open PowerShell: press the Windows key, type `PowerShell`, press Enter. Then type each command below, one at a time, and press Enter. Under each step is what you should see.
+
+**1. Get the code**
+
+```powershell
 git clone https://github.com/Agent-Builders-PH/Job-Hunt-Agent-Demo.git
 cd Job-Hunt-Agent-Demo
-
-uv venv --python 3.12
-.venv\Scripts\activate          # Windows
-source .venv/bin/activate       # macOS / Linux
-uv pip install -r requirements.txt
-
-cp .env.example .env            # Windows: copy .env.example .env
-python check.py                 # shows what's left to build
 ```
 
-Before you run `check.py`, open `.env` and fill in two lines: your Anthropic key after `ANTHROPIC_API_KEY=`, and the day's dollar rate the host shares after `USD_TO_PHP=` (for example `USD_TO_PHP=56`). Leave `SEARCH_MODE=cached` and `CHAIN_MODE=cached`: the Hunter reads the 10 sample posts in `postings/`, and the proofs are checked against the answers Glassnet gave for them, saved in `chain_cache/`. Nothing else needs a key or a wallet.
+You see `Cloning into 'Job-Hunt-Agent-Demo'...` and a few progress lines. From now on, every command runs inside this folder.
+
+**2. Make the project's own Python**
+
+```powershell
+uv venv --python 3.12
+```
+
+You see `Using CPython 3.12...` and `Creating virtual environment at: .venv`. The first time, uv also downloads Python 3.12 (about 20 MB). Type `--python 3.12` every time: without it, uv may pick another Python on your laptop.
+
+**3. Let PowerShell run the activate script (once per laptop)**
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+If PowerShell asks you to confirm, type `Y` and press Enter. This changes a setting for your own Windows account only, and needs no admin. Skip it and the next step stops with a red `running scripts is disabled on this system`.
+
+**4. Turn the project's Python on**
+
+```powershell
+.venv\Scripts\activate
+```
+
+Your prompt now starts with `(Job-Hunt-Agent-Demo)`. Do this step every time you open a new PowerShell window for this project.
+
+**5. Install the packages**
+
+```powershell
+uv pip install -r requirements.txt
+```
+
+You see `Installed 39 packages`, then a list in A to Z order that includes `+ agno==3.1.3` and `+ anthropic==1.14.0`.
+
+**6. Add your key and the rate**
+
+```powershell
+copy .env.example .env
+notepad .env
+```
+
+Run the `copy` line only once: running it again replaces your `.env`, key and all, with the example. Notepad opens `.env`. Change two lines, with no quotes and no spaces:
+
+```
+ANTHROPIC_API_KEY=sk-ant-...your key...
+USD_TO_PHP=56
+```
+
+Use the rate the host shares (56 is only an example). Leave every other line as it is, including `SEARCH_MODE=cached` and `CHAIN_MODE=cached`: the Hunter reads the 10 sample posts in `postings/`, and the proofs are checked against the answers Glassnet gave for them, saved in `chain_cache/`. Save with Ctrl+S and close Notepad.
+
+**7. Run the first check**
+
+```powershell
+python check.py
+```
+
+Success looks like this. Your Python version may differ:
+
+```
+Phase 0
+      Python 3.12.13, agno 3.1.3, anthropic 1.14.0
+  PASS  python and packages
+      setup ok, SEARCH_MODE=cached, CHAIN_MODE=cached, 10 sample posts, USD_TO_PHP=56
+  PASS  settings and samples ready
+  PASS  browser ui ready
+  ...   anthropic key works (live)
+  PASS  anthropic key works
+
+Phase 1
+  TODO  todo1 web search tool: TODO 1: write the WEB_SEARCH dict in job_hunt/hunter.py
+  ...
+Next: finish Phase 1 (the first TODO or FAIL above), then python check.py 1
+```
+
+**TODO** lines are normal: they're the work ahead of you. Only **FAIL** lines need fixing now. The line under `Phase 0` must say `Python 3.12`. If it says another version, or you see `FAIL  python and packages: agno isn't installed`, the project's Python isn't on: go back to step 4.
+
+No key yet? Run `python check.py --offline`. It skips the key check, and everything else works the same.
+
+**Can't change the setting in step 3?** Some work laptops block it. Skip steps 3 and 4, and put `uv run` in front of every `python` command instead, for example `uv run python check.py`. uv finds the project's Python by itself, so nothing needs turning on.
+
+**macOS or Linux:** skip step 3, use `source .venv/bin/activate` in step 4, `cp .env.example .env` and any editor in step 6, and `/` instead of `\` in paths.
 
 ## How this template works
 
@@ -49,15 +142,44 @@ The project structure is ready. The parts you build are marked **`TODO`**, numbe
 | 7 | `job_hunt/proof.py` → `verify` | §7 Phase 3: the three checks |
 | 8 | `job_hunt/ground.py` → `ground` | §7 ground every field in the proof |
 
-After each TODO, run the offline checks for that phase. No Claude calls, no cost:
+Open the project in VS Code with `code .`, or one file in Notepad, for example `notepad job_hunt\hunter.py`. Each TODO comment in the file says what to delete and where to paste. Four rules cover every TODO:
 
-```bash
+- **Delete the placeholder.** TODOs 1, 2 and 4 replace a line like `WEB_SEARCH = {}` (TODO 4: both `SAVE_JOB_SCHEMA = {}` and `save_job = None`). TODOs 3 and 5 to 8 replace the `raise NotImplementedError(...)` line. If you leave the old line in, `check.py` keeps saying TODO.
+- **TODOs 1, 2 and 4 start at the left edge,** with no spaces in front.
+- **TODOs 3 and 5 to 8 go inside a function.** Every line starts with 4 spaces, like the TODO comment above it, and 8 spaces under an `if` or `for`. Use spaces, not the Tab key (VS Code turns a Tab into spaces for you; Notepad doesn't).
+- **The `def` line is already there.** MODULE.md shows each whole function so you can see where your lines go. Paste only the lines under the `def` line and its docstring, the `"""..."""` line.
+
+After each TODO, save the file and run the offline checks for that phase. No Claude calls, no cost:
+
+```powershell
 python check.py 1 --offline     # PASS / FAIL (with a hint) / TODO
 ```
 
-Drop `--offline` when a phase passes, and `check.py` runs the Hunter on the cached posts with Claude (Phase 1 also makes one real web search). Behind by more than a phase? Copy the finished file from `solutions/` into `job_hunt/`, for example `copy solutions\score.py job_hunt\score.py` (MODULE §9).
+When every check of the phase passes, the last line says `Offline checks pass. Drop --offline for the live check: python check.py 1`. Drop `--offline` then, and `check.py` runs the Hunter on the cached posts with Claude (Phase 1 also makes one real web search).
+
+Behind by more than a phase? Copy the finished file from `solutions/` into `job_hunt/`, for example `copy solutions\score.py job_hunt\score.py` (MODULE §9).
 
 When `python check.py 3` prints `12 of 12 cases pass`, you're done. 🎉 Its last line then says `All 12 cases pass. Try it: python hunt.py   then   python hunt.py --tailor 1   then   python app.py`.
+
+## If something goes wrong
+
+| You see | What to do |
+|---|---|
+| `uv : The term 'uv' is not recognized` (or the same for `git`) | Install it (see "What you need"), then close PowerShell and open it again |
+| `activate.ps1 cannot be loaded because running scripts is disabled on this system` | Do step 3, then step 4 again. Or use `uv run python ...` instead |
+| `FAIL  python and packages: agno isn't installed. Activate .venv, then: uv pip install -r requirements.txt`, followed by a long list of `FAIL ... No module named 'agno'` (or the line under `Phase 0` says `Python 3.13`) | The project's Python isn't on. Do step 4: your prompt must start with `(Job-Hunt-Agent-Demo)`. Or use `uv run python check.py` |
+| `FAIL  anthropic key works: No .env yet` | Do step 6 |
+| `FAIL  settings and samples ready: USD_TO_PHP in .env is empty` | Put the host's rate after `USD_TO_PHP=` in `.env`, and save |
+| `FAIL  anthropic key works: ANTHROPIC_API_KEY in .env is empty or still the placeholder` | Paste your key after `ANTHROPIC_API_KEY=` in `.env`, and save. Or use `--offline` until you have one |
+| `FAIL  anthropic key works: Anthropic rejected the key in .env (401)` | The key is wrong or revoked. Make a new one in the Claude Console and paste it again |
+| You pasted a TODO, and `check.py` still says TODO for it | The old line is still there: `WEB_SEARCH = {}`, `save_job = None`, or the `raise NotImplementedError(...)` line. Delete it, save, run the check again |
+| `IndentationError: unexpected indent` | A line has spaces in front where it shouldn't. TODOs 1, 2 and 4 start at the left edge |
+| `IndentationError: expected an indented block` or `unindent does not match` | Lines inside a function start with 4 spaces, and the lines under an `if` or `for` with 8 |
+| `TabError: inconsistent use of tabs and spaces` | Some lines use the Tab key. Delete the space in front of each line and type 4 spaces instead |
+| `FAIL  todo3 hunter tools: build_hunter() should return an Agent` | You pasted a second `def build_hunter` line inside the function. Delete it, and move the lines under it 4 spaces to the left |
+| `Port 8767 is already in use` | `app.py` is already running in another window. Close it, or run `$env:HUNT_PORT="8770"; python app.py` |
+
+More fixes, one for every message `check.py` and `hunt.py` print, are in MODULE §10.
 
 ## Never commit secrets
 

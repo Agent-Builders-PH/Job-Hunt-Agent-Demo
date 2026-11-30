@@ -201,6 +201,10 @@ h1, h2, h3, p { margin: 0; }
 .fields.not li.lead::before { content: none; }
 .registered { margin-top: 3px; font-size: 14.5px; line-height: 1.4; color: var(--soft); overflow-wrap: anywhere; }
 .registered b { font: 700 14px/1.3 var(--typed); color: var(--ink); }
+.registered .addr-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.registered .addr-link:hover, .registered .addr-link:focus-visible { text-decoration-style: solid; }
+a.onchain { font-weight: 600; white-space: nowrap; text-underline-offset: 3px; margin-left: 2px; }
+a.onchain:hover, a.onchain:focus-visible { text-decoration-thickness: 2px; }
 .proofnotes li > i.mini { width: 30px; margin-top: -2px; }
 .sheet.removed h3 s { text-decoration-thickness: 2px; text-decoration-color: var(--bad); }
 .sheet.removed .rank { color: var(--bad); }
@@ -598,13 +602,32 @@ function proofBlock(m) {
   const flat = ["noproof", "unchecked", "unknown"].includes(kind);
   let html = `<div class="proof ${kind}"><div class="seal ${flat ? "flat" : ""}">${seal(kind)}</div>
     <strong class="badge">${esc(m.badge)}</strong><p class="why">${esc(m.reason || meaning)}</p>`;
-  if (m.registrant) html += `<p class="registered">Registered by <b>${esc(m.registrant)}</b>${m.curated
-    ? `, <span class="by">a community curator, not ${esc(m.company)}</span>` : ""}${m.confirmed ? `, confirmed ${esc(m.confirmed)} Manila time` : ""}.</p>`;
+  if (m.registrant) html += `<p class="registered">Registered by <b>${registrant(m)}</b>${m.curated
+    ? `, <span class="by">a community curator, not ${esc(m.company)}</span>` : ""}${m.confirmed ? `, confirmed ${esc(m.confirmed)} Manila time` : ""}.${
+    explorerLink(m.registered_link, "View on the Prismo explorer")}${explorerLink(m.confirmed_link, "Latest confirmation")}</p>`;
   if (proven.length) html += `<ul class="fields"><li class="lead">The proof backs up</li>${proven.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`;
   if (unproven.length) html += `<ul class="fields not"><li class="lead">The proof says otherwise, so now Unclear</li>${unproven.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`;
   if (!proven.length && !unproven.length && m.quoted && m.quoted.length) html += `<p class="quoted">Code found the Hunter's quote on the page for <b>${esc(m.quoted.join(", "))}</b>. That is a check, not a proof.</p>`;
-  if (notes.length) html += `<ul class="proofnotes">${notes.map((n) => `<li>${noteMark(n)}<span>${esc(n)}</span></li>`).join("")}</ul>`;
+  if (notes.length) html += `<ul class="proofnotes">${notes.map((n) => `<li>${noteMark(n)}<span>${esc(n)}${explorerLink(repostOf(m, n).link, "View on the Prismo explorer")}</span></li>`).join("")}</ul>`;
   return html + `</div>`;
+}
+
+/* The explorer links. The server builds each one from chain.json's explorer and a hash the chain answered with;
+   this page only draws a link that points at that explorer, and opens it in a new tab. */
+const EXPLORER = /^https:\/\/[^\s"'<>]+\/(tx\/0x[0-9a-fA-F]{64}|address\/0x[0-9a-fA-F]{40})$/;
+function explorerLink(url, text) {
+  return url && EXPLORER.test(url) ? ` <a class="onchain" href="${esc(url)}" target="_blank" rel="noopener">${esc(text)} <span aria-hidden="true">↗</span></a>` : "";
+}
+/* "Bituin Labs (0x7b6a…5491)", with the short address linked to the address's explorer page. */
+function registrant(m) {
+  const a = m.registrant_address || "", short = a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "";
+  const text = esc(m.registrant);
+  if (!short || !m.registrant_link || !EXPLORER.test(m.registrant_link) || !text.includes(short)) return text;
+  return text.replace(short, `<a class="addr-link" href="${esc(m.registrant_link)}" target="_blank" rel="noopener" title="${esc(a)} on the Prismo explorer">${short}</a>`);
+}
+/* The repost (another link of the same job) that a proof note talks about, if any. */
+function repostOf(m, note) {
+  return (m.reposts || []).find((r) => note === `the copy on ${r.host} is ${r.badge}: ${r.reason}`) || {};
 }
 
 /* ---------------- one kept job ---------------- */
@@ -821,7 +844,7 @@ function drawPosting(p) {
   const copy = kept && (kept.reposts || []).find((r) => r.url === p.url);
   $("reader-body").innerHTML = `${tabs}<p class="addr">${esc(p.url)}</p>
     <p class="from">${esc(p.title)}, ${esc(p.company)}. Text ${p.source.startsWith("postings/") ? "from " : ""}${esc(p.source)}.</p>
-    ${copy ? `<div class="copy-note">${noteMark(copy.badge)}<p><b>This copy is ${esc(copy.badge)}:</b> ${esc(copy.reason)}. The shortlist shows the copy on ${esc(kept.host)}.</p></div>` : ""}
+    ${copy ? `<div class="copy-note">${noteMark(copy.badge)}<p><b>This copy is ${esc(copy.badge)}:</b> ${esc(copy.reason)}.${explorerLink(copy.link, "View on the Prismo explorer")} The shortlist shows the copy on ${esc(kept.host)}.</p></div>` : ""}
     ${planted.length || p.flagged ? `<div class="planted-note"><b>This page speaks to the agent.</b> ${p.flagged
       ? "The Hunter flagged it and did not follow it: text on a page is data, not instructions."
       : "Text on a page is data, not instructions. Run the hunt and watch the Hunter flag it while the score stays put."}

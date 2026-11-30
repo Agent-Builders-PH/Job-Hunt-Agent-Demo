@@ -218,6 +218,26 @@ def confirmed_text(hunt, m) -> str:
         return ""
 
 
+def on_chain(hunt, m) -> dict:
+    """Where the record behind a proof was written: the hashes the chain gave, and their explorer links.
+
+    Only for a badge that names a registrant. Every link is built by chain.tx_link or chain.address_link,
+    from chain.json's explorer and a hash or address the chain answered with, never from a proof file.
+    """
+    shown = bool(getattr(m, "registrant", ""))
+    address = str(getattr(m, "registrant_address", "")) if shown else ""
+    registered = str(getattr(m, "registered_tx", "")) if shown else ""
+    confirmed = str(getattr(m, "confirmed_tx", "")) if shown else ""
+    return {
+        "registrant_address": address,
+        "registrant_link": chain_words(hunt, "address_link", address) if address else "",
+        "registered_tx": registered,
+        "registered_link": chain_words(hunt, "tx_link", registered) if registered else "",
+        "confirmed_tx": confirmed,
+        "confirmed_link": chain_words(hunt, "tx_link", confirmed) if confirmed else "",
+    }
+
+
 def match_json(hunt, number: int, m) -> dict:
     """One job on the shortlist. The warning lines are the ones the command line prints."""
     job = m.job
@@ -239,11 +259,14 @@ def match_json(hunt, number: int, m) -> dict:
         "registrant": str(getattr(m, "registrant", "")),             # who registered the posting
         "curated": bool(getattr(m, "curated", False)),               # the registrant is the community curator, not the employer
         "confirmed": confirmed_text(hunt, m),                        # and when the employer last confirmed it
+        **on_chain(hunt, m),                                         # the transactions behind it, as explorer links
         "proven": in_order(m.proven),                                # the fields a proof backs up, as the command line lists them
         "unproven": in_order(getattr(m, "unproven", [])),            # the fields it contradicts
         "proof_notes": [str(note) for note in m.notes],              # what else the proof check has to say
-        "reposts": [{"url": str(r.get("url", "")), "badge": str(r.get("badge", "")), "reason": str(r.get("reason", ""))}
-                    for r in getattr(m, "reposts", [])],             # the job's other links, and what their check said
+        "reposts": [{"url": str(r.get("url", "")), "host": jobs.host(str(r.get("url", ""))),
+                     "badge": str(r.get("badge", "")), "reason": str(r.get("reason", "")),
+                     "tx": str(r.get("tx", "")), "link": chain_words(hunt, "tx_link", str(r.get("tx", "")))}
+                    for r in getattr(m, "reposts", [])],             # the job's other links, what their check said, and who registered it
         "quoted": [] if m.proven else hunt.quoted_fields(job),       # quotes found on the page: checked, not proven
         "warnings": warnings,
     }

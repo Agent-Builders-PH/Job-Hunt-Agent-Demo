@@ -27,18 +27,28 @@ from .settings import MODEL
 from .tools import save_job
 
 # TODO 1: the web search tool. It is a plain dict, because Anthropic runs it, not you.
-#   "type": "web_search_20250305"     <- which version of the tool
-#   "name": "web_search"              <- must be exactly this
-#   "max_uses": 5                     <- at most 5 searches per hunt: this is your cost cap
-#   "user_location": {"type": "approximate", "city": "Manila",
-#                     "country": "PH", "timezone": "Asia/Manila"}     <- tilts results toward Manila
+# What to do: delete the line WEB_SEARCH = {} below, and paste the dict from MODULE.md section 5
+# in its place. Start at the left edge: no spaces before WEB_SEARCH. If you keep the old line,
+# it empties your dict again and check.py keeps saying TODO. The dict looks like this:
+#
+# WEB_SEARCH = {
+#     "type": "web_search_20250305",      # which version of the tool
+#     "name": "web_search",               # must be exactly this
+#     "max_uses": 5,                      # at most 5 searches per hunt: this is your cost cap
+#     "user_location": {"type": "approximate", "city": "Manila",
+#                       "country": "PH", "timezone": "Asia/Manila"},   # tilts results toward Manila
+# }
 WEB_SEARCH = {}
 
-# TODO 2: the web fetch tool, the same way.
-#   "type": "web_fetch_20250910"
-#   "name": "web_fetch"
-#   "max_uses": 10                    <- one read for each job the Hunter may save
-#   "max_content_tokens": 8000        <- a long posting can't flood the context
+# TODO 2: the web fetch tool, the same way. Delete the line WEB_FETCH = {} below,
+# and paste the dict in its place, starting at the left edge:
+#
+# WEB_FETCH = {
+#     "type": "web_fetch_20250910",
+#     "name": "web_fetch",
+#     "max_uses": 10,                     # one read for each job the Hunter may save
+#     "max_content_tokens": 8000,         # a long posting can't flood the context
+# }
 WEB_FETCH = {}
 
 # Written for members: read it aloud. Rules 4, 6 and 8 each have a second lock in code.
@@ -64,15 +74,23 @@ HUNT_RULES = [
 
 
 def build_hunter() -> Agent:
-    # TODO 3: return the Hunter agent. One line picks its two web tools:
-    #   web = [WEB_SEARCH, WEB_FETCH] if settings.SEARCH_MODE == "live" else [cache.search_jobs, cache.read_posting]
-    # Then give the agent that pair plus your own strict tool:
-    #   return Agent(
-    #       name="Hunter",
-    #       model=Claude(id=MODEL),
-    #       instructions=HUNT_RULES,
-    #       tools=[*web, save_job],      <- Anthropic's tools or the cached ones, and save_job either way
-    #   )
+    """The Hunter agent: Claude, two web tools, and your save_job."""
+    # TODO 3: return the Hunter agent. The first line picks its two web tools: Anthropic's
+    # when SEARCH_MODE is live, your cached ones otherwise. Then the agent gets that pair
+    # plus your own strict tool.
+    #
+    # What to do: delete the raise line at the bottom of this function, and put these lines
+    # in its place. Each line starts with 4 spaces, like this comment (spaces, not a Tab).
+    # MODULE.md section 5 shows the whole function: the def line is already here, so paste
+    # only the lines under it.
+    #
+    # web = [WEB_SEARCH, WEB_FETCH] if settings.SEARCH_MODE == "live" else [cache.search_jobs, cache.read_posting]
+    # return Agent(
+    #     name="Hunter",
+    #     model=Claude(id=MODEL),
+    #     instructions=HUNT_RULES,
+    #     tools=[*web, save_job],         # Anthropic's tools or the cached ones, and save_job either way
+    # )
     raise NotImplementedError("TODO 3: build the Hunter agent in job_hunt/hunter.py")
 
 
