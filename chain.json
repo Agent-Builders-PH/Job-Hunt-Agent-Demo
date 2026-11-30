@@ -2,7 +2,17 @@
   "chain_id": 101001000,
   "rpc": "https://rpc.glassnet.prismo.network",
   "explorer": "https://explorer.glassnet.prismo.network",
-  "verifier": null,
-  "registry": null,
-  "profile_commitment": "0x2712b0b4f74d4c184148e41dae65c4d367b223b531dc80c2fe231645168dffc4"
+  "verifier": "0x0733bb21a1e6b8a6580e132902b9ff8f9c3290dd",
+  "registry": "0x2f6195b73a3d56e114b0a7ac6fb02b328f19f53b",
+  "profile_commitment": "0x2712b0b4f74d4c184148e41dae65c4d367b223b531dc80c2fe231645168dffc4",
+  "deployed": {
+    "verifier": {
+      "tx": "0xb251b848603777e67cec04c0e15c021c32e71d9dcf401930c673a01cf016f1e2",
+      "block": 1003846
+    },
+    "registry": {
+      "tx": "0x0ffa6385a6e25312a5487814fac0dd8993126edcbc0082c0f4b1e21510eeb11e",
+      "block": 1003864
+    }
+  }
 }
