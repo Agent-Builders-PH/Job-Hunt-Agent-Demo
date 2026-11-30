@@ -82,8 +82,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 code { font-family: var(--font-mono); font-size: 0.88em; background: var(--accent-soft); padding: 0.08em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
 
 /* Header */
-header.top { padding-block: 40px 28px; display: grid; gap: 22px; }
-.logos { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+header.top { padding-block: 40px 28px; display: grid; gap: 22px; justify-items: center; text-align: center; }
+.logos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 28px; }
+header.top .lede { margin-inline: auto; }
+header.top .repos { justify-content: center; }
 .logo { width: 200px; max-width: 46%; height: auto; display: block; }
 .logo.prismo { width: 132px; max-width: 32%; }
 .logo.logo-white { display: none; }
