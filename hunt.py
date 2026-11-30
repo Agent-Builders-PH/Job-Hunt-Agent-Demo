@@ -637,6 +637,19 @@ def curate(say=print) -> int:
     if not rows:
         say(f"Nothing on this shortlist can get a curated proof, so {_where(target)} was not changed.")
         return 1
+
+    # The curated set grows hunt by hunt: a job curated earlier stays while its proof file is there.
+    # (To retire one, delete its row here and its proof file; prover/curate.py prove then forgets it.)
+    earlier = []
+    if target.exists():
+        try:
+            before = json.loads(target.read_text(encoding="utf-8")).get("postings", [])
+        except (OSError, ValueError, AttributeError):
+            before = []
+        new_ids = {r["job_id"] for r in rows} | {r["posting_id"] for r in rows}
+        earlier = [r for r in before if isinstance(r, dict) and r.get("job_id") not in new_ids
+                   and r.get("posting_id") not in new_ids and (settings.PROOFS_DIR / f"{r.get('job_id')}.json").exists()]
+    rows = earlier + rows
     text = json.dumps({
         "note": CURATE_NOTE,
         "made_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -650,9 +663,11 @@ def curate(say=print) -> int:
     say(f"Saved: {_where(target)}: {len(rows)} job{'s' if len(rows) != 1 else ''} for the curator to prove "
         f"(USD_TO_PHP {settings.USD_TO_PHP:g}):")
     for row in rows:
-        say(f"   {row['title']}, {row['company']}  {jobs.host(row['url'])}  facts {list(row['facts'].values())}")
+        kept = " (curated earlier)" if row in earlier else ""
+        say(f"   {row['title']}, {row['company']}  {jobs.host(row['url'])}  facts {list(row['facts'].values())}{kept}")
     say("Read each posting yourself before you vouch for it. Then, in the prover's environment: "
-        "python prover/curate.py prove --dry-run, then python prover/curate.py prove")
+        "python prover/curate.py prove --add --dry-run, then python prover/curate.py prove --add "
+        "(--add proves and registers only the jobs not curated yet)")
     return 0
 
 
