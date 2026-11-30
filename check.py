@@ -44,7 +44,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 AGNO_PIN = "3.1.3"
-CHECK_RATE = 56.0          # the checks' own USD_TO_PHP: USD 6 an hour x 160 x 56 = PHP 53,760
+CHECK_RATE = 56.0          # the checks' own USD_TO_PHP: USD 5 an hour x 160 x 56 = PHP 44,800
 SAMPLE_ME = ROOT / "me" / "sample"
 PHASES = (1, 2, 3)
 OFFLINE, LIVE = [], []
@@ -888,7 +888,7 @@ def pay_math_is_code():
     from job_hunt import jobs, settings
     with scratch():
         assert jobs.monthly_php(job_of(1)) == 100000, "PHP a month: the top of the range, as it is"
-        assert jobs.monthly_php(job_of(5)) == 53760, "USD 6 an hour x 160 hours x 56"
+        assert jobs.monthly_php(job_of(5)) == 44800, "USD 5 an hour x 160 hours x 56"
         assert jobs.monthly_php(job_of(5), 5) == 44800
         assert jobs.monthly_php(job_of(3)) == 504000, "USD 9,000 a month x 56"
         assert jobs.monthly_php(job_of(1, pay_min=960000, pay_max=1200000, pay_period="year")) == 100000, "yearly / 12"
@@ -1010,7 +1010,7 @@ def job_facts_ids_and_downgrade():
     with scratch():
         assert jobs.FACT_FIELDS == ("still_open", "open_to_ph", "setup", "shift", "pay_listed", "pay_top_php_month")
         assert jobs.GROUNDED_FIELDS == ("title", "setup", "open_to_ph", "shift", "pay", "status")
-        want = {1: [1, 1, 0, 0, 1, 100000], 3: [1, 0, 0, 2, 1, 504000], 5: [1, 1, 0, 2, 1, 53760],
+        want = {1: [1, 1, 0, 0, 1, 100000], 3: [1, 0, 0, 2, 1, 504000], 5: [1, 1, 0, 2, 1, 44800],
                 6: [1, 1, 0, 0, 0, 0], 7: [0, 1, 0, 0, 1, 85000], 8: [1, 2, 0, 3, 1, 65000]}
         for n, facts in want.items():
             assert jobs.facts(job_of(n)) == facts, f"facts of case {n}: expected {facts}, got {jobs.facts(job_of(n))}"

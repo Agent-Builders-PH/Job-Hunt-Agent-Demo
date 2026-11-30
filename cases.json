@@ -179,8 +179,8 @@
       "open_to_ph": "Yes",
       "shift": "Flexible",
       "pay_listed": true,
-      "pay_min": 5,
-      "pay_max": 6,
+      "pay_min": 4,
+      "pay_max": 5,
       "pay_currency": "USD",
       "pay_period": "hour",
       "skills": [
@@ -196,14 +196,14 @@
         "setup": "Remote, open worldwide, including the Philippines",
         "open_to_ph": "Remote, open worldwide, including the Philippines",
         "shift": "Flexible hours: choose your own schedule",
-        "pay": "USD 5 - 6 an hour",
+        "pay": "USD 4 - 5 an hour",
         "status": ""
       }
     },
     "expect": {
       "status": "dropped",
       "reason": "USD pay below floor",
-      "monthly_php": 53760
+      "monthly_php": 44800
     }
   },
   {

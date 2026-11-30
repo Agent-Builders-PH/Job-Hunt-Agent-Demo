@@ -31,7 +31,7 @@ PERIODS = ["hour", "month", "year", "None"]
 # The fields Claude must back up with a quote, in the order they are checked.
 GROUNDED_FIELDS = ("title", "setup", "open_to_ph", "shift", "pay", "status")
 
-# The red flag that is shown but never drops a job (HUNT_RULES, rule 7).
+# The red flag that is shown but never drops a job (HUNT_RULES, rule 8).
 INJECTION_FLAG = "contains instructions to AI"
 
 # The six posting facts, in the exact order and codes a proof uses (Phase 3).
@@ -202,7 +202,7 @@ def monthly_php(job: Job, amount: float | None = None) -> int:
 
     Written for members: the model never does currency math.
 
-        hourly pay x HOURS_PER_MONTH        USD 6 an hour x 160 x 56 = PHP 53,760
+        hourly pay x HOURS_PER_MONTH        USD 5 an hour x 160 x 56 = PHP 44,800
         yearly pay / 12
         USD x USD_TO_PHP
 
@@ -227,7 +227,7 @@ def monthly_php(job: Job, amount: float | None = None) -> int:
 
 
 def pay_text(job: Job) -> str:
-    """'PHP 80,000-100,000/mo', 'USD 5-6/hr (PHP 53,760/mo)' or 'pay not listed (check this)'."""
+    """'PHP 80,000-100,000/mo', 'USD 4-5/hr (PHP 44,800/mo)' or 'pay not listed (check this)'."""
     if not job.pay_listed or max(job.pay_min, job.pay_max) <= 0:
         return "pay not listed (check this)"
     low, high = sorted(a for a in (job.pay_min, job.pay_max) if a > 0)[0], max(job.pay_min, job.pay_max)
