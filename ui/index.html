@@ -85,6 +85,12 @@ h1, h2, h3, p { margin: 0; }
 .chips { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .chip { font-size: 13.5px; padding: 3px 10px; border: 1px solid var(--rule); background: var(--bond); color: var(--soft); border-radius: 3px; }
 .chip b { color: var(--ink); font-weight: 600; }
+.chip.switch { cursor: pointer; font: inherit; font-size: 13.5px; }
+.chip.switch:hover:not(:disabled), .chip.switch:focus-visible { border-color: var(--ink); }
+.chip.switch:disabled { cursor: not-allowed; opacity: .6; }
+.chip.switch[data-mode="live"] { border-color: var(--blue); }
+.chip.switch[data-mode="live"] b { color: var(--blue); }
+.chip .flip { color: var(--soft); margin-left: 2px; }
 .theme { border: 0; background: none; padding: 3px 0; color: var(--desk-ink); text-decoration: underline; text-underline-offset: 3px; font-size: 13.5px; }
 
 /* the long brown envelope: your wants, on the label pasted to its front */
@@ -430,7 +436,8 @@ details.raw pre { margin: 6px 0 0; font: 400 13px/1.45 var(--typed); white-space
     <img class="logo-dark" src="/assets/ab-logo-white.png" alt="Agent Builders Philippines">
     <h1 class="title">Job Hunt Agent<small>Find roles that fit you, see why, and tailor your resume to the best one</small></h1>
     <div class="chips">
-      <span class="chip">Search <b id="chip-mode">…</b></span>
+      <button class="chip switch" id="mode-switch" type="button" aria-describedby="mode-hint">Search <b id="chip-mode">…</b> <span class="flip" aria-hidden="true">⇄</span></button>
+      <span class="sr" id="mode-hint">Switches between the 10 sample posts and the real web. The real web costs up to 5 searches a hunt.</span>
       <span class="chip">Model <b id="chip-model">…</b></span>
       <button class="theme" id="theme" type="button">Switch light / dark</button>
     </div>
@@ -740,6 +747,7 @@ function setBusy(on) {
   busy = on;
   $("hunt-go").disabled = on || !app || !!app.problem;
   $("tailor-go").disabled = on;
+  $("mode-switch").disabled = on;
   document.querySelectorAll("[data-tailor]").forEach((b) => (b.disabled = on));
 }
 
@@ -937,6 +945,10 @@ function drawMe() {
 async function load() {
   app = await api("/api/state");
   $("chip-mode").textContent = app.mode === "live" ? "live web" : "cached posts";
+  $("mode-switch").dataset.mode = app.mode;
+  $("mode-switch").title = app.mode === "live"
+    ? "Searching the real web (up to 5 searches a hunt). Click to go back to the 10 sample posts."
+    : "Reading the 10 sample posts. Click to search the real web instead (up to 5 searches a hunt).";
   $("chip-model").textContent = app.model;
   $("hunt-about").textContent = app.mode === "live"
     ? "Searches the real web: at most 5 searches and 10 saved jobs a hunt."
@@ -992,6 +1004,20 @@ document.addEventListener("click", (e) => {
 $("hunt-go").onclick = runHunt;
 $("tailor-go").onclick = runTailor;
 $("note").onkeydown = (e) => { if (e.key === "Enter") runTailor(); };
+$("mode-switch").onclick = async () => {
+  if (busy || !app) return;
+  const next = app.mode === "live" ? "cached" : "live";
+  $("mode-switch").disabled = true;
+  try {
+    await api("/api/mode", { mode: next });
+    await load();
+  } catch (e) {
+    $("hunt-about").textContent = e.message;
+  } finally {
+    $("mode-switch").disabled = busy;
+  }
+};
+
 $("theme").onclick = () => {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;

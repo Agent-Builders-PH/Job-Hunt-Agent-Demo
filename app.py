@@ -554,7 +554,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # POST --------------------------------------------------------------
     def do_POST(self):
-        routes = {"/api/hunt": self.hunt, "/api/tailor": self.tailor}
+        routes = {"/api/hunt": self.hunt, "/api/tailor": self.tailor, "/api/mode": self.mode}
         route = routes.get(urlparse(self.path).path)
         if route is None:
             return self.send_json({"error": "not found"}, 404)
@@ -576,6 +576,24 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             RUNNING = ""
             LOCK.release()
+
+    def mode(self, req: dict):
+        """The Search switch in the page header: the sample posts (cached) or the real web (live).
+
+        It changes this run of the app only. .env keeps its SEARCH_MODE, so the app starts in that
+        mode again next time. Not while a hunt or a tailoring is running.
+        """
+        wanted = req.get("mode")
+        if wanted not in ("cached", "live"):
+            raise BadRequest('mode is "cached" (the 10 sample posts) or "live" (the real web).')
+        if not LOCK.acquire(blocking=False):
+            raise BadRequest(f"A {RUNNING or 'run'} is still going. Switch when it ends.", 409)
+        try:
+            settings.SEARCH_MODE = wanted     # the Hunter reads it when it is built, so the next hunt uses it
+        finally:
+            LOCK.release()
+        print(f"Search switched to {wanted} from the page (until the app restarts; .env is unchanged)")
+        self.send_json(state())
 
     def need_hunt(self):
         hunt, problem = load_hunt()
